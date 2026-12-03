@@ -88,6 +88,7 @@ src/            full source: app, terminal, engine, docs
   terminal/     chgent CLI
   engine/       C++ / CUDA / HIP / SYCL / Metal engine
 tools/          quality tooling (smoke, window measurements, isolated runner)
+bug-guards.json source guards: one assertion per historical defect
 docs/media/     screenshots used by this README
 ```
 

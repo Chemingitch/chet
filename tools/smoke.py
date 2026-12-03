@@ -25,7 +25,10 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOST = os.path.join(ROOT, 'src', 'app', 'host')
-GUARDS = os.path.join(ROOT, '.workbuddy', 'bug-guards.json')
+# 仓库里放根目录（公开仓库不想要 .workbuddy 这种私有目录名）；本机老布局仍然认。
+GUARDS = next((p for p in (os.path.join(ROOT, 'bug-guards.json'),
+                           os.path.join(ROOT, '.workbuddy', 'bug-guards.json'))
+               if os.path.isfile(p)), os.path.join(ROOT, 'bug-guards.json'))
 
 
 def say(tag, text):
