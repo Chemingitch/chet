@@ -88,8 +88,7 @@ src/            full source: app, terminal, engine, docs
   terminal/     chgent CLI
   engine/       C++ / CUDA / HIP / SYCL / Metal engine
 tools/          quality tooling (smoke, window measurements, isolated runner)
-docs/           project docs and screenshots
-bug.md          defect ledger: what was fixed and how it was verified
+docs/media/     screenshots used by this README
 ```
 
 ## Quality

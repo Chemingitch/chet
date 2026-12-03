@@ -122,8 +122,7 @@ npm run preview:ui   # 模拟的硬件与模型，临时目录，不碰你的数
 │   ├── engine/            C++ / CUDA / HIP / SYCL / Metal 推理引擎
 │   └── docs/              安装、模型、硬件、故障排查
 ├── tools/                 质量工具（冒烟、窗口度量、隔离跑道）
-├── docs/                  项目文档与界面截图
-└── bug.md                 缺陷台账：修过什么、怎么验的
+└── docs/media/chet/       本文档使用的界面截图
 ```
 
 ## 质量
