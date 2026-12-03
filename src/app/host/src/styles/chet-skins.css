@@ -1,0 +1,2422 @@
+/* ============================================================================
+   Chgent additions.
+
+   Everything in this file styles only what Chgent adds on top of stock Strata:
+   the per-message avatar, the GGUF downloader with vendor tiles, and the skins
+   page samples. There are deliberately NO global surface overrides here — the
+   app itself must render exactly as Strata does, so a diff of the two windows
+   shows only these additions.
+
+   Sizes are fluid on purpose: every block grows with its container instead of
+   pinning a pixel width, so the layout survives a 1280-wide window and a
+   maximised 4K one without clipping or dead space.
+   ========================================================================== */
+
+/* ---------- per-message avatars ------------------------------------------- */
+.chgent-msg-row { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-width: 0; }
+.chgent-msg-row--user { justify-content: flex-end; }
+.chgent-msg-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+.chgent-msg-row--user .chgent-msg-body { flex: 0 1 auto; max-width: 100%; }
+.chgent-avatar {
+  flex: none; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--st-ink) 14%, transparent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--st-ink) 12%, transparent);
+  font-size: calc(12px * var(--st-fs-scale, 1)); font-weight: 700; user-select: none;
+}
+.chgent-avatar--ai { background: var(--st-surface-2); }
+.chgent-avatar--ai img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* The assistant's face is the model that wrote the reply: the lab's own logo
+   when it is known, otherwise a stable gradient and monogram per model family,
+   so switching models is visible in the chat. */
+.chgent-avatar--model {
+  background: var(--av-bg, linear-gradient(145deg, var(--av-from, #2f9c78), var(--av-to, #16624f)));
+  border: 1px solid color-mix(in srgb, #fff 32%, transparent);
+  color: #fff;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--av-to, #16624f) 42%, transparent);
+}
+.chgent-avatar__logo { display: block; width: 56%; height: 56%; object-fit: contain; }
+/* A one-colour mark is tinted white on the lab's tile; a mark that carries its
+   own colours is drawn as it is and fills more of the circle, since it has no
+   tile colour to sit against. */
+.chgent-avatar__logo[data-mono] { filter: brightness(0) invert(1); }
+.chgent-avatar__logo:not([data-mono]) { width: 86%; height: 86%; }
+/* The mark is a finished picture with its own dark disc: no plate, no ring, no
+   shadow — the picture is the avatar. A pale disc behind it (the first attempt)
+   turned it into a white sticker on the dark interface. */
+.chgent-avatar--model[data-plain] {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.chgent-avatar--model[data-plain] .chgent-avatar__logo { width: 100%; height: 100%; }
+.chgent-avatar__label {
+  font-size: calc(11px * var(--st-fs-scale, 1)); font-weight: 750; line-height: 1; letter-spacing: -.02em;
+  text-shadow: 0 1px 2px color-mix(in srgb, #000 28%, transparent);
+}
+/* The person's face is the machine they are talking to: a finished dark picture
+   on a transparent disc, so no accent plate behind it (an accent ring around a
+   navy galaxy read as a sticker). One click opens its spec sheet. */
+.chgent-avatar--user {
+  padding: 0; border: 0; background: none; color: inherit; box-shadow: none;
+  cursor: pointer;
+}
+.chgent-avatar--user img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* 和模型那张脸一样：指针扫过去不放大、不提亮。鼠标在正文里移动时会顺路划过它，
+   一起一伏读起来像界面没跟上手。 */
+.chgent-avatar--user:focus-visible { outline: 2px solid var(--st-accent); outline-offset: 2px; }
+
+/* ---------- the computer card behind the avatar --------------------------- */
+.chgent-spec { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.chgent-spec__head { display: flex; align-items: center; gap: 12px; }
+/* 头像用圆角，不是直角方块：这块是"这台电脑"，和其他卡片同一个语言。图要 cover，
+   否则 contain 在圆角里会留出一圈和卡片底色不一样的边。 */
+.chgent-spec__pic { flex: none; display: grid; place-items: center; width: 52px; height: 52px;
+  border-radius: 12px; overflow: hidden; background: var(--st-surface-2); }
+.chgent-spec__pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.chgent-spec__who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.chgent-spec__who strong { font-size: var(--st-fs-md); font-weight: 650; letter-spacing: -.01em; }
+.chgent-spec__who span { font-size: var(--st-fs-xs); color: var(--st-ink-muted); }
+.chgent-spec__rows { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 0;
+  border: 1px solid var(--st-line); border-radius: 10px; overflow: hidden; }
+.chgent-spec__rows > div { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px;
+  padding: 9px 12px; background: var(--st-surface-2); }
+.chgent-spec__rows > div + div { border-top: 1px solid var(--st-line); }
+.chgent-spec__rows dt { font-size: var(--st-fs-xs); color: var(--st-ink-muted); line-height: 1.7; }
+.chgent-spec__rows dd { display: flex; flex-direction: column; gap: 1px; margin: 0; min-width: 0; }
+.chgent-spec__rows dd > span:first-child { font-size: var(--st-fs-sm); font-weight: 600; overflow-wrap: anywhere; }
+.chgent-spec__rows dd small { font-size: var(--st-fs-xs); color: var(--st-ink-muted);
+  font-variant-numeric: tabular-nums; }
+/* 用量条：整行宽度、3px，颜色跟强调色；余量低于一成转警告色 —— 它只在"快用完了"
+   这件事上出声。 */
+.chgent-spec__bar { display: block; height: 3px; margin-top: 6px; border-radius: 2px;
+  background: color-mix(in srgb, var(--st-ink) 10%, transparent); overflow: hidden; }
+.chgent-spec__bar > i { display: block; height: 100%; border-radius: inherit;
+  background: var(--st-accent); transition: width .2s var(--st-ease-standard, ease-out); }
+.chgent-spec__bar[data-low] > i { background: var(--st-warn); }
+.chgent-spec__path { display: flex; flex-direction: column; gap: 4px; margin: 0; min-width: 0; }
+.chgent-spec__path > span { font-size: var(--st-fs-xs); color: var(--st-ink-muted); }
+.chgent-spec__pathrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.chgent-spec__path code { flex: 1; min-width: 0; font-size: var(--st-fs-xs); color: var(--st-ink);
+  overflow-wrap: anywhere; line-height: 1.5; }
+.chgent-spec__pathrow > .st-btn, .chgent-spec__pathrow > button { flex: none; }
+
+/* ---------- GGUF model downloader -----------------------------------------
+   One row per model, not a two-up card grid: a repository id is a single long
+   token ("unsloth/Qwen3.8-27B-abliterated-GGUF"), so a half-width card either
+   wraps it over two lines or clips it. A full-width row keeps the name on one
+   line, gives the tags their own line, and puts the numbers at the far right
+   where the eye can compare them down the column. */
+/* The three model-panel blocks (source, search, the local library) were 24px
+   apart, which read as three separate pages. 16px keeps them apart without the
+   gap competing with the rows inside them. */
+.settings-body:has(> .chgent-dl) { gap: 16px; }
+.chgent-dl { display: flex; flex-direction: column; gap: 10px; }
+.chgent-dl-head { display: flex; align-items: baseline; gap: 12px; justify-content: space-between; }
+.chgent-dl-dir { display: inline-flex; align-items: center; gap: 6px; min-width: 0;
+  font-size: var(--st-fs-xs); color: var(--st-ink-muted); direction: ltr; }
+.chgent-dl-dir svg { flex: none; opacity: .7; }
+.chgent-dl-dir { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* search line: the icon lives inside the field, so the field and the button are
+   the only two boxes on this line. */
+.chgent-dl-searches { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.chgent-dl-query { position: relative; display: flex; align-items: center; min-width: 0; }
+.chgent-dl-query__icon { position: absolute; inset-inline-start: 10px; color: var(--st-ink-muted);
+  pointer-events: none; }
+/* An input with no width of its own takes the width of its placeholder, which
+   left the search field two thirds of the row and the button far to the right. */
+.chgent-dl-query .st-input { flex: 1 1 auto; width: 100%; min-width: 0; padding-inline-start: 31px; }
+.chgent-dl-searches > .st-btn { justify-content: center; }
+
+/* tag filter: counts come from the results themselves, so a chip that says 6
+   is six rows, not six guessed ones. */
+.chgent-dl-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: -2px; }
+.chgent-dl-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
+  border: 1px solid transparent; border-radius: var(--st-r-pill);
+  background: color-mix(in srgb, var(--st-ink) 6%, transparent); color: var(--st-ink-muted);
+  font-size: calc(11px * var(--st-fs-scale, 1)); font-weight: 600; line-height: 1.5;
+  cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.chgent-dl-chip b { font-weight: 700; font-variant-numeric: tabular-nums; opacity: .5; }
+.chgent-dl-chip:hover { background: color-mix(in srgb, var(--st-ink) 10%, transparent); color: var(--st-ink); }
+.chgent-dl-chip[aria-selected='true'] { color: var(--st-ink); border-color: color-mix(in srgb, var(--st-accent) 46%, transparent);
+  background: color-mix(in srgb, var(--st-accent) 15%, transparent); }
+.chgent-dl-chip[aria-selected='true'] b { opacity: .8; }
+.chgent-dl-filters__q { margin-inline-start: auto; max-width: 34%; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-size: calc(10.5px * var(--st-fs-scale, 1)); color: var(--st-ink-muted); }
+
+/* ---- two panes: pick the model on the left, pick its quantisation on the right ----
+   The files used to open under the row they belonged to. With forty repositories
+   the list scrolled, so opening one pushed everything below it out of sight and
+   finding a model again meant scrolling back up through open file tables. Two
+   fixed-height wells keep the list's position while the right side swaps.
+   auto-fit: at the settings window's usual width that is two columns; when the
+   window is dragged narrow it becomes one, without a media query guessing at
+   the zoomed layout width. */
+.chgent-dl-panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+  gap: 12px; height: clamp(320px, 50dvh, 540px); }
+.chgent-dl-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  container-type: inline-size;
+  border-radius: 12px; overflow: hidden;
+  background: color-mix(in srgb, var(--st-ink) 3%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-ink) 8%, transparent); }
+.chgent-dl-pane--models > .chgent-dl-list { flex: 1 1 auto; min-height: 0; overflow: auto;
+  overscroll-behavior: contain; padding: 5px; }
+/* The head stays put while the files scroll under it: the model's name is the
+   only thing on this side that says whose quantisations these are. */
+.chgent-dl-pane__head { flex: none; display: flex; flex-direction: row; align-items: center; gap: 8px;
+  padding: 8px 8px 7px 12px; border-bottom: 1px solid color-mix(in srgb, var(--st-ink) 7%, transparent); }
+/* The name and its size stack, the link button sits beside them: one row, so the header keeps its height. */
+.chgent-dl-pane__title { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.chgent-dl-pane__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--st-fs-sm); font-weight: 640; letter-spacing: -.005em; }
+.chgent-dl-pane__meta { font-size: calc(10.5px * var(--st-fs-scale, 1)); color: var(--st-ink-muted);
+  font-variant-numeric: tabular-nums; }
+.chgent-dl-pane__empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 8px; padding: 20px; color: var(--st-ink-muted); }
+.chgent-dl-pane__empty > svg { opacity: .45; }
+.chgent-dl-pane__empty p { margin: 0; font-size: var(--st-fs-sm); }
+
+/* the list */
+.chgent-dl-list { display: flex; flex-direction: column; gap: 1px; position: relative; }
+.chgent-dl-item { border-radius: 10px; }
+.chgent-dl-item + .chgent-dl-item { border-top: 1px solid color-mix(in srgb, var(--st-ink) 6%, transparent); }
+.chgent-dl-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 13px; align-items: center;
+  gap: 0 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--st-ink); text-align: left; cursor: pointer;
+  transition: background .13s; }
+.chgent-dl-row:hover { background: color-mix(in srgb, var(--st-ink) 7%, transparent); }
+/* The selected row is the one the right pane is showing: a tint plus a 2px
+   accent edge, so "which model" is answered at a glance while scrolling. */
+.chgent-dl-item[data-selected] > .chgent-dl-row {
+  background: color-mix(in srgb, var(--st-accent) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--st-accent); }
+.chgent-dl-row__body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.chgent-dl-row__name { min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-size: var(--st-fs-sm); font-weight: 620; letter-spacing: -.005em; }
+.chgent-dl-row__name small { color: var(--st-ink-muted); font-weight: 500; }
+/* In a 300px column the numbers fit beside the tags on their own line; a second
+   numbers column would have taken the space the name needs to stay readable. */
+.chgent-dl-row__line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.chgent-dl-row__badges { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
+.chgent-dl-row__meta { flex: none; margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px;
+  font-size: calc(10.5px * var(--st-fs-scale, 1)); color: var(--st-ink-muted);
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chgent-dl-row__dl { display: inline-flex; align-items: center; gap: 2px;
+  font-size: calc(10px * var(--st-fs-scale, 1)); color: var(--st-ink-muted); }
+.chgent-dl-row__go { color: var(--st-ink-muted); opacity: .45;
+  transform: rotate(-90deg);                             /* points right: the files are that way */
+  transition: opacity .18s, color .18s; }
+.chgent-dl-row:hover .chgent-dl-row__go { opacity: .8; }
+.chgent-dl-item[data-selected] > .chgent-dl-row .chgent-dl-row__go { opacity: .9; color: var(--st-accent); }
+
+/* tag pills. Only two of them carry colour: a row of coloured lozenges drowns
+   the model name, and these two are the ones a reader filters by. */
+.chgent-dl-badge { display: inline-flex; align-items: center; flex: none; padding: 0 6px;
+  border-radius: 5px; font-size: calc(10px * var(--st-fs-scale, 1)); font-style: normal;
+  font-weight: 650; line-height: 1.65; white-space: nowrap;
+  color: var(--st-ink); background: color-mix(in srgb, var(--st-ink) 9%, transparent); }
+.chgent-dl-badge[data-tone='hot'] { color: var(--st-warn-text); background: var(--st-warn-tint); }
+.chgent-dl-badge[data-tone='key'] { color: var(--st-accent); background: color-mix(in srgb, var(--st-accent) 16%, transparent); }
+.chgent-dl-badge[data-tone='pick'] { color: var(--st-accent-ink, #fff); background: var(--st-accent); font-weight: 700; }
+.chgent-dl-badge[data-tone='spec'] { color: var(--st-ink-muted); background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-ink) 16%, transparent); font-weight: 600; }
+.chgent-dl-pending { display: inline-block; width: 20px; height: 7px; border-radius: 4px;
+  vertical-align: middle; background: color-mix(in srgb, var(--st-ink) 9%, transparent); }
+
+/* the quantisation files: the right well. Each row wears the same vendor mark as
+   the model on the left, one size down (22 against 30), so a long column of file
+   names still reads as "these belong to that model" without reading the names. */
+.chgent-dl-files { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 1px; padding: 5px; }
+.chgent-dl-file { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center;
+  gap: 0 9px; padding: 6px 7px; border-radius: 8px; }
+.chgent-dl-file:hover { background: color-mix(in srgb, var(--st-ink) 5%, transparent); }
+.chgent-dl-file__body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.chgent-dl-file__name { display: flex; align-items: center; gap: 6px; min-width: 0;
+  font-size: var(--st-fs-sm); font-weight: 560; }
+/* The shared head of the file names stays muted and is the part allowed to be
+   cut; the tail that tells the quantisations apart never is. */
+.chgent-dl-file__stem { display: flex; align-items: baseline; min-width: 0; }
+.chgent-dl-file__prefix { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--st-ink-muted); font-weight: 500; }
+.chgent-dl-file__tail { flex: none; white-space: nowrap; }
+.chgent-dl-file__name .chgent-dl-badge { flex: none; }
+.chgent-dl-file__meta { font-size: calc(10.5px * var(--st-fs-scale, 1)); color: var(--st-ink-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* In the default settings window each column is about 290px. Avatar, name, tags,
+   download count, size and an arrow do not all fit there: the count and the arrow
+   go first. Size stays — it is what the choice is made on — and the arrow only
+   said "this opens the pane beside it", which the layout already says. */
+@container (max-width: 310px) {
+  .chgent-dl-row { grid-template-columns: 26px minmax(0, 1fr); gap: 0 9px; }
+  .chgent-dl-row__go, .chgent-dl-row__dl { display: none; }
+}
+/* Below this the window itself is too narrow for two columns of rows: they
+   stack, and each keeps a shorter height so both are reachable by scrolling. */
+@media (max-width: 760px) {
+  .chgent-dl-panes { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .chgent-dl-pane { height: 300px; }
+}
+.chgent-dl-empty { padding: 14px 4px; }
+/* 搜不到东西时的那一句，和"这次失败了"的那一句：都在列表中间安静地说，
+   不铺红条（红条盖住列表、像页面报错，而这只是这一栏现在是空的）。 */
+.chgent-dl-empty--err { display: flex; align-items: flex-start; gap: 7px;
+  margin: 4px 2px; padding: 10px 10px 11px; border-radius: 8px;
+  color: var(--st-ink);
+  font-size: var(--st-fs-sm); line-height: 1.45; overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--st-ink) 4%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-warn-text) 22%, transparent); }
+.chgent-dl-empty--err > svg { flex: none; margin-top: 2px; color: var(--st-warn-text); }
+
+/* ---- the right pane while it is filling -----------------------------------
+   The row lights up and the pane fills with skeletons on the click itself; what
+   comes back from the mirror a second or two later takes the same place, so
+   nothing jumps when it arrives. The bars are the height of a file row (two
+   lines plus their padding), and the last one is shorter so the block still
+   reads as rows rather than a grey slab. */
+.chgent-dl-files__skel { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 3px; }
+.chgent-dl-files__skel span { display: block; height: 38px; border-radius: 7px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--st-ink) 5%, transparent),
+    color-mix(in srgb, var(--st-ink) 9%, transparent), color-mix(in srgb, var(--st-ink) 5%, transparent));
+  background-size: 200% 100%; animation: chgent-dl-shimmer 1.4s linear infinite; }
+.chgent-dl-files__skel span:nth-child(2) { width: 92%; }
+.chgent-dl-files__skel span:nth-child(3) { width: 84%; }
+.chgent-dl-files__skel span:nth-child(4) { width: 88%; }
+.chgent-dl-files__skel span:nth-child(5) { width: 70%; }
+/* A failure belongs in the pane that failed: the notice at the end of the panel
+   is a screenful away, so the click reads as "nothing happened". */
+/* A failure sits where the files would be, two lines tall at most: the message,
+   then what can be done about it. The action goes **under** the sentence, not
+   beside it — in a 250px column a side-by-side button turns "Try again in 0:57"
+   into two wrapped fragments. */
+.chgent-dl-files__err { display: grid; grid-template-columns: 14px minmax(0, 1fr);
+  align-items: start; gap: 8px; padding: 8px 10px 9px;
+  border-radius: 8px; color: var(--st-ink);
+  background: color-mix(in srgb, var(--st-ink) 4%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-warn-text) 26%, transparent); }
+.chgent-dl-files__err > svg { margin-top: 2px; color: var(--st-warn-text); }
+.chgent-dl-files__errbody { display: flex; flex-direction: column; align-items: flex-start;
+  gap: 7px; min-width: 0; }
+.chgent-dl-files__errbody p { margin: 0; min-width: 0;
+  font-size: var(--st-fs-sm); line-height: 1.45; overflow-wrap: anywhere; }
+.chgent-dl-files__errbody .st-btn { white-space: nowrap; }
+/* A gated repository is not a failure — the files are real and listed, the site just wants an
+   account first. Same shape as the error line so it reads as part of the list, but in the
+   warning tint: it must not look like "the download broke". */
+.chgent-dl-files__gate { display: grid; grid-template-columns: 14px minmax(0, 1fr);
+  align-items: start; gap: 8px; padding: 8px 10px 9px; margin-bottom: 6px;
+  border-radius: 8px; color: var(--st-ink);
+  background: color-mix(in srgb, var(--st-ink) 4%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-warn-text) 30%, transparent); }
+.chgent-dl-files__gate > svg { margin-top: 2px; color: var(--st-warn-text); }
+.chgent-dl-files__gatebody { display: flex; flex-direction: column; align-items: flex-start;
+  gap: 7px; min-width: 0; }
+.chgent-dl-files__gatebody p { margin: 0; min-width: 0;
+  font-size: var(--st-fs-sm); line-height: 1.45; overflow-wrap: anywhere;
+  color: color-mix(in srgb, var(--st-ink) 84%, transparent); }
+/* 标题必须比说明亮一档：整块都是同一灰度时，人只会读到"401"两个字然后放弃。 */
+.chgent-dl-files__gatebody strong { font-weight: 600;
+  color: var(--st-ink); }
+.chgent-dl-files__gatebody .st-btn { white-space: nowrap; }
+.chgent-dl-files__empty { padding: 6px 8px; }
+
+/* skeleton: row-shaped bars while the first search is in the air. */
+.chgent-dl-skel { display: flex; flex-direction: column; gap: 1px; padding: 0; }
+.chgent-dl-skel span { display: block; height: 44px; border-radius: 9px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--st-ink) 5%, transparent),
+    color-mix(in srgb, var(--st-ink) 9%, transparent), color-mix(in srgb, var(--st-ink) 5%, transparent));
+  background-size: 200% 100%; animation: chgent-dl-shimmer 1.4s linear infinite; }
+@keyframes chgent-dl-shimmer { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+
+/* pasting an id is the escape hatch, so it stays folded away. */
+.chgent-dl-paste { margin-top: -2px; }
+.chgent-dl-paste > summary { font-size: var(--st-fs-xs); color: var(--st-ink-muted);
+  cursor: pointer; padding: 3px 0; width: max-content; max-width: 100%; }
+.chgent-dl-paste > summary:hover { color: var(--st-ink); }
+.chgent-dl-paste__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 6px; }
+
+/* the source choice is a detail of the search, not a section of its own. */
+.chgent-dl-source__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px; align-items: center; }
+.chgent-dl-source__label { font-size: var(--st-fs-sm); font-weight: 600; white-space: nowrap; }
+.chgent-dl-source__note { margin: 6px 0 0; font-size: var(--st-fs-xs); color: var(--st-ink-muted); }
+
+/* Transfer rows: name and percent on one line, the bar under it, the numbers
+   under that. Reading order matches the way the transfer actually progresses,
+   and nothing is clipped when the pane narrows — the name truncates first. */
+.chgent-dl-jobs { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.chgent-dl-jobs__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.chgent-dl-jobs__title { font-size: var(--st-fs-xs); font-weight: 700; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--st-ink-muted); }
+.chgent-dl-job { display: grid; grid-template-columns: 22px minmax(0, 1fr) 28px; align-items: start;
+  gap: 10px; padding: 10px 12px; border: 1px solid var(--st-line); border-radius: 10px;
+  background: var(--st-surface-2); }
+.chgent-dl-job__glyph { display: grid; place-items: center; height: 24px; color: var(--st-ink-muted); }
+.chgent-dl-job[data-status='running'] .chgent-dl-job__glyph { color: var(--st-accent); }
+.chgent-dl-job[data-status='done'] .chgent-dl-job__glyph { color: var(--st-accent); }
+.chgent-dl-job[data-status='error'] .chgent-dl-job__glyph { color: var(--st-danger-text); }
+.chgent-dl-job__body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.chgent-dl-job__top { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.chgent-dl-job__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-size: var(--st-fs-sm); font-weight: 600; }
+.chgent-dl-job__pct { flex: none; font-size: var(--st-fs-xs); font-weight: 700;
+  font-variant-numeric: tabular-nums; color: var(--st-ink); }
+.chgent-dl-job__bar { height: 4px; border-radius: 4px; background: var(--st-surface); overflow: hidden; }
+.chgent-dl-job__bar > span { display: block; height: 100%; border-radius: 4px;
+  background: var(--st-accent); transition: width .3s var(--st-ease); }
+.chgent-dl-job[data-status='queued'] .chgent-dl-job__bar > span { background: var(--st-ink-muted); }
+.chgent-dl-job[data-status='done'] .chgent-dl-job__bar > span { background: var(--st-accent); }
+.chgent-dl-job[data-status='error'] .chgent-dl-job__bar > span { background: var(--st-danger); }
+.chgent-dl-job__sub { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--st-fs-xs);
+  color: var(--st-ink-muted); font-variant-numeric: tabular-nums; }
+.chgent-dl-job__err { color: var(--st-danger-text); }
+.chgent-dl-job__act { display: grid; place-items: center; }
+
+/* Vendor tile: a fixed minimum so the logo stays legible, but it never eats
+   the row — the repo name truncates instead. */
+.chgent-vendor { display: flex; flex-direction: column; align-items: center; gap: 3px;
+  flex: 0 0 auto; min-width: 52px; max-width: 88px; }
+.chgent-vendor__tile { display: grid; place-items: center; flex: none;
+  border-radius: 9px; color: #fff; overflow: hidden;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 2px 8px rgb(0 0 0 / .24); }
+.chgent-vendor__tile img { width: 58%; height: 58%; object-fit: contain; }
+.chgent-vendor__tile img[data-mono] { filter: brightness(0) invert(1); }
+.chgent-vendor__tile img:not([data-mono]) { width: 84%; height: 84%; }
+.chgent-vendor__mark { font-size: calc(12px * var(--st-fs-scale, 1)); font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.chgent-vendor__cn { display: block; max-width: 100%; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; font-size: var(--st-fs-xs); color: var(--st-ink-muted); }
+/* An unknown vendor wears the app's own dark tile (APP_VENDOR in model-vendors)
+   so it reads as a face in the same row as the real logos, not as a gap. The
+   tile and its mark use the plain rules above — no size or shadow of its own,
+   otherwise it sits a pixel off the rows that carry the very same mark. */
+/* A row's tile sits in the inline start of the grid; no name under it. */
+.chgent-dl-row .chgent-vendor { min-width: 0; }
+/* The shared tile reserves 52px for the vendor name it sometimes carries; here
+   only the 22px square is wanted, and those 30px are the file name's. */
+.chgent-dl-file .chgent-vendor { min-width: 0; max-width: none; }
+
+@media (max-width: 560px) {
+  .chgent-dl-file { grid-template-columns: minmax(0, 1fr) auto; }
+  .chgent-dl-file__meta { grid-column: 1 / -1; }
+  .chgent-dl-source__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .chgent-dl-source__label { grid-column: 1 / -1; }
+}
+
+/* ---------- skins settings page ------------------------------------------ */
+.chgent-skin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.chgent-skin-card {
+  position: relative; display: flex; flex-direction: column; gap: 6px;
+  padding: 16px; text-align: left; cursor: pointer; color: var(--st-ink);
+  background: var(--st-surface-2); border: 1px solid var(--st-line);
+  border-radius: var(--st-r-lg); transition: border-color .18s, box-shadow .18s;
+}
+.chgent-skin-card:hover { border-color: var(--st-accent); }
+.chgent-skin-card.is-active { border-color: var(--st-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-accent) 30%, transparent); }
+.chgent-skin-card__title { font-size: var(--st-fs-md); font-weight: 650; }
+.chgent-skin-card__sub { font-size: var(--st-fs-sm); color: var(--st-ink-muted); }
+.chgent-skin-card__points { font-size: var(--st-fs-xs); color: var(--st-ink-muted); opacity: .8; }
+.chgent-skin-card__check { position: absolute; top: 12px; right: 12px; width: 22px; height: 22px;
+  display: grid; place-items: center; border-radius: 50%; background: var(--st-accent); color: var(--st-accent-ink, #fff); }
+.chgent-skin-card__check:empty { display: none; }
+/* Live material samples: each preview renders its own glass treatment. */
+.chgent-skin-sample {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  height: 120px; margin-bottom: 10px; padding: 14px; border-radius: 14px; overflow: hidden;
+  background:
+    radial-gradient(70% 80% at 12% 10%, color-mix(in srgb, var(--st-accent) 45%, transparent), transparent 70%),
+    radial-gradient(60% 70% at 88% 90%, color-mix(in srgb, #4a7cff 40%, transparent), transparent 72%),
+    radial-gradient(50% 60% at 80% 15%, color-mix(in srgb, #b45cff 30%, transparent), transparent 74%),
+    #101820;
+}
+.chgent-skin-sample__bar { grid-column: 1 / -1; height: 20px; border-radius: 6px; }
+.chgent-skin-sample__tile { height: 42px; border-radius: 8px; }
+.chgent-skin-sample__pill { grid-column: 1 / -1; height: 14px; width: 60%; border-radius: 999px; }
+.chgent-skin-sample--liquid .chgent-skin-sample__bar,
+.chgent-skin-sample--liquid .chgent-skin-sample__tile,
+.chgent-skin-sample--liquid .chgent-skin-sample__pill {
+  background: color(srgb 0.9 0.95 1 / 0.14); border: 1px solid color(srgb 1 1 1 / 0.3);
+  backdrop-filter: saturate(180%) blur(9px); -webkit-backdrop-filter: saturate(180%) blur(9px);
+  box-shadow: inset 0 1px 0 color(srgb 1 1 1 / 0.35), 0 4px 16px color(srgb 0 0 0 / 0.2);
+}
+.chgent-skin-sample--liquid .chgent-skin-sample__tile { border-radius: 16px; }
+.chgent-skin-sample--frosted .chgent-skin-sample__bar,
+.chgent-skin-sample--frosted .chgent-skin-sample__tile,
+.chgent-skin-sample--frosted .chgent-skin-sample__pill {
+  background: color(srgb 0.86 0.9 0.92 / 0.3); border: 1px solid color(srgb 1 1 1 / 0.12);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 2px 10px color(srgb 0 0 0 / 0.25);
+}
+
+/* ---------- one sidebar, not a stack of cards -----------------------------
+   The foot used to sit under a gradient band and a hairline of its own, and the
+   model chip under that was a card with its own border — three surfaces in the
+   last 120px of a pane that should read as one. The band and the rule are gone
+   and the chip moved into the composer. What is left is the sidebar material,
+   with rows answering the pointer. */
+.nav { isolation: isolate; }
+.nav__foot {
+  position: relative;
+  border-top-color: transparent;
+  padding: 6px 12px 10px;
+}
+/* The scroll area keeps its last row fully reachable instead of ending flush
+   against the bottom of the pane. */
+.nav__scroll { scroll-padding-bottom: 14px; }
+
+/* ---------- the model, where the message is written -----------------------
+   The picker that used to sit in the chat header is a capsule of the composer's
+   bottom row now, so it takes that row's height instead of the header's 30px. */
+.st-composer__bar .chat-model-badge.chat-model-picker {
+  height: calc(36px * var(--st-ui-scale));
+  max-width: 230px;
+  padding: 0 10px;
+  font-size: var(--st-fs-sm);
+}
+/* Where you already are, in the More menu. */
+.menu__item[data-current] { color: var(--st-accent-text); }
+/* Keyboard focus is the accent, not a grey box: a 1px neutral frame read as a
+   stray border drawn around whatever happened to hold focus. */
+button:focus-visible,
+a:focus-visible {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-accent) 60%, transparent);
+}
+/* A menu row takes focus the moment its menu opens, so a frame there is not a
+   hint — it is a red box drawn around the first row with nothing selected. The
+   row shows focus the same way it shows a hover, which is what a menu does. */
+.menu .menu__item:focus-visible {
+  box-shadow: none;
+  background: var(--st-surface-2);
+  color: var(--st-ink);
+}
+
+/* ---------- the usage card scales with its own width -----------------------
+   It was a fixed 532px block with fixed 21px figures: narrowed, the tiles ran
+   out of room and the numbers were cut at the tile edge instead of shrinking.
+   The card is now its own container, so its type, gaps and padding follow its
+   width (cqi) and the module's lead-in follows the window's height (vh): the
+   whole block gets smaller with the window instead of being sliced by the
+   composer, and the tiles reflow to two or one column rather than overflow. */
+.usage-home {
+  width: 100%;
+  max-width: min(532px, 100%);
+  padding: clamp(8px, 2.2vh, 26px) 0 clamp(6px, 1.2vh, 16px);
+  /* The module gets a box of its own: as a plain flex child it was shrunk to the
+     scroller's height and its last rows went under the composer instead of
+     making room. `--usage-fit` is written by UsageDashboard.tsx after measuring
+     the space the composer leaves; see the block below the card rules. */
+  flex: 0 0 auto;
+  zoom: var(--usage-fit, 1);
+}
+.usage-home > h2 {
+  font-size: clamp(19px, min(3vw, 3.4vh), 34px);
+  margin-bottom: clamp(8px, 2.4vh, 44px);
+}
+.usage-card {
+  max-width: 100%;
+  container-type: inline-size;
+  /* Width sets the scale; the window's height only takes it down, so a short
+     window gets a tighter card instead of a taller one that has to be scrolled. */
+  padding: clamp(10px, min(3cqi, 2.4vh), 16px);
+  border-radius: clamp(12px, 3.4cqi, 18px);
+}
+/* 两个标签页共用一张卡，卡高必须由「更高的那一页」决定，不能随点哪一页变。
+   两页叠在同一个 grid 单元里：隐藏的那页用 visibility 保留占位（display:none
+   会让它不参与布局，卡又缩回去）。这样卡高、`--usage-fit` 的缩放、以及整个
+   模块在列里的居中位置，切页时全部不动。 */
+.usage-panels { display: grid; }
+.usage-panels > .usage-panel { grid-area: 1 / 1; min-width: 0; }
+.usage-panels > .usage-panel[aria-hidden='true'] { visibility: hidden; }
+.usage-card__toolbar {
+  gap: clamp(6px, 2cqi, 12px);
+  margin-bottom: clamp(8px, min(4.6cqi, 2.2vh), 28px);
+}
+.usage-card__toolbar button {
+  padding: clamp(5px, 1.4cqi, 7px) clamp(7px, 2cqi, 10px);
+  font-size: clamp(12px, 2.7cqi, 14px);
+}
+.usage-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(104px, 100%), 1fr));
+  gap: clamp(5px, min(1.6cqi, 1.2vh), 8px);
+}
+.usage-stats > div { padding: clamp(7px, min(2.4cqi, 1.8vh), 12px); }
+.usage-stats dt { font-size: clamp(10px, 2.6cqi, 13px); margin-bottom: clamp(5px, 1.8cqi, 8px); }
+.usage-stats dd { font-size: clamp(14px, 4.1cqi, 21px); }
+.usage-stats > div:last-child dd { font-size: clamp(11px, 3.2cqi, 16px); line-height: 1.25; }
+/* How much the module steps down is measured, not guessed. This used to be a
+   ladder of `@media (max-height: N)` steps, and it was wrong twice over: the
+   media query answers for the viewport the browser reports, which does not
+   change when the person picks a larger interface size — at 110% the window
+   still says 625px tall while only 568 of them are usable, so the step chosen
+   was a tenth too big and the card's last rows went under the composer. The
+   steps also could not know how tall the composer is in that language.
+   UsageDashboard.tsx now measures the free height above the composer and the
+   module's own height at 100%, and writes `--usage-fit`; the rule is the one on
+   `.usage-home` above. */
+/* The start page never scrolls: it is fitted to the room above the composer
+   (see the block above the card rules), so a scrollbar here would only be the
+   two pixels the measurement cannot see — a bar down the window and a card that
+   looks cut. Nothing on this page is worth scrolling to: it is a summary. */
+.main__body.chat:has(.usage-home) { overflow: hidden; }
+/* Shrinking the window must not slide the dashboard upwards. The scroller
+   anchors to whatever is near the composer, so a shorter window kept the bottom
+   still and pushed the heading and the card's own toolbar off the top — the
+   module looked cut rather than smaller. Only the empty chat is opted out:
+   a transcript wants the anchor. */
+.main__body.chat:has(.usage-home) { overflow-anchor: none; }
+.usage-heatmap {
+  gap: clamp(2px, 0.75cqi, 4px);
+  /* The one part that can give up height. Left to its own aspect ratio the grid
+     was always 127px tall, so on a 730px window the card's last row sat under the
+     composer and the module read as cut rather than small. Above ~850px tall the
+     grid is exactly what it was; below that the seven rows fold down towards a
+     48px floor, and the cells go a little wide. A squashed heatmap still says
+     "which days were busy"; a missing one says nothing. */
+  height: max(44px, min(112px, 13vh));
+}
+.usage-heatmap > span { aspect-ratio: auto; }
+/* The dates under the grid are the one line the person reads to know what the
+   period is; at 9–10px they were the smallest type in the window and the first
+   thing lost when the module stepped down. They stay at a readable size and the
+   fit is taken out of the grid and the padding instead. */
+.usage-heatmap__legend { font-size: calc(11.5px * var(--st-fs-scale, 1)); margin-top: clamp(6px, min(2cqi, 1.4vh), 10px); }
+
+/* ---------- the short-window card: tighter, not just smaller --------------
+   `data-tight` is set by UsageDashboard.tsx when the room above the composer
+   is less than the card needs. Padding and gaps go first, so the numbers and
+   the dates keep their size; whatever is still too tall is then scaled by
+   `--usage-fit`. Measured on a 625px window at 110%: 321px of card where the
+   room is 278, so the scale lands at 0.87 — the old single-step scale had to
+   reach 0.62 to fit the same content, and at that size the date range under the
+   grid was unreadable. */
+.usage-home[data-tight] { padding-block: 0; }
+.usage-home[data-tight] > h2 { font-size: 23px; margin-bottom: 8px; }
+.usage-home[data-tight] .usage-card { padding: 10px; border-radius: 14px; }
+.usage-home[data-tight] .usage-card__toolbar { gap: 6px; margin-bottom: 7px; }
+.usage-home[data-tight] .usage-card__toolbar button { padding: 4px 8px; font-size: 12.5px; }
+.usage-home[data-tight] .usage-stats { gap: 6px; }
+.usage-home[data-tight] .usage-stats > div { padding: 6px 9px; }
+.usage-home[data-tight] .usage-stats dt { font-size: 11px; margin-bottom: 3px; }
+.usage-home[data-tight] .usage-stats dd { font-size: 17px; }
+.usage-home[data-tight] .usage-stats > div:last-child dd { font-size: 13px; }
+.usage-home[data-tight] .usage-heatmap { height: 46px; }
+.usage-home[data-tight] .usage-heatmap__legend { margin-top: 6px; }
+
+/* ---------- focus reading actually gives the column the width --------------
+   Turning the sidebar off (display:none) leaves its grid track in place, and
+   the conversation is then laid out inside the track the sidebar used to own —
+   a 268px column, or 64px at rail widths, with the rest of the window empty.
+   One column when the sidebar is gone. */
+.app[data-focus='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---------- no pane in this skin filters the ones under it ------------------
+   Every surface here is a tint over a flat wash or a solid over a scrim, so a
+   backdrop blur had nothing to show: it was a full-window GPU round on every
+   repaint — a menu opening, a row hovering, a switch flipping. The tint stays
+   (a menu is still see-through in the sense that matters), the filter goes.
+   Written on :root[data-theme] so it outranks the palette blocks that set the
+   materials for a translucent stock theme. */
+:root[data-theme] {
+  --st-material-thin: none;
+  --st-material-regular: none;
+  --st-material-thick: none;
+}
+
+/* ---------- no pane in this skin filters the ones under it ------------------
+   Every surface here is a tint over a flat wash or a solid over a scrim, so a
+   backdrop blur had nothing to show: it was a full-window GPU round on every
+   repaint — a menu opening, a row hovering, a switch flipping. The tint stays
+   (a menu is still see-through in the sense that matters), the filter goes.
+   Written on :root[data-theme] so it outranks the palette blocks that set the
+   materials for a translucent stock theme. */
+:root[data-theme] {
+  --st-material-thin: none;
+  --st-material-regular: none;
+  --st-material-thick: none;
+}
+
+/* ---------- settings hints: one "?" instead of a paragraph per row ---------
+   Every setting carried a two-line explanation under its label, which made the
+   pane read like documentation rather than a control panel. The words moved
+   into a bubble behind this dot: same information, one hover away, and the
+   same affordance on every row of every page. */
+.hint-dot {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 15px; height: 15px; margin-left: 6px; flex: none;
+  border: 1px solid color-mix(in srgb, var(--st-ink) 26%, transparent);
+  border-radius: 50%;
+  color: var(--st-ink-muted);
+  font-size: calc(10px * var(--st-fs-scale, 1)); font-weight: 700; line-height: 1;
+  cursor: help; vertical-align: middle;
+  transition: color .15s, border-color .15s;
+}
+.hint-dot:hover, .hint-dot:focus-visible {
+  border-color: var(--st-accent);
+  color: var(--st-accent);
+  outline: none;
+}
+.hint-dot__pop {
+  position: fixed;
+  z-index: 400;
+  box-sizing: border-box;
+  /* Sized to its words, capped: `max-content` is what keeps the width stable
+     once `left` is applied (a shrink-to-fit box would re-wrap narrower the
+     further right it lands). The real cap is written inline by placeAnchored. */
+  width: max-content;
+  max-width: min(340px, calc(100vw - 20px));
+  padding: 10px 12px;
+  border: 1px solid var(--st-line);
+  border-radius: 10px;
+  background: var(--st-surface-2);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .46);
+  color: var(--st-ink);
+  font-size: var(--st-fs-sm);
+  font-weight: 400;
+  line-height: 1.55;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+
+/* ---------- glass opacity slider ------------------------------------------
+   One number, --st-glass-pct, written by Settings > Theme > Glass opacity.
+   100% is the stock solid panel, so a fresh install looks exactly like Strata;
+   dragging it down lets the backdrop show through the cards, the sidebar, the
+   top bar, the composer and a dialog — every pane takes the number as it is, so
+   the pane the person just dragged is the pane that changes. A floor per pane
+   (a card never below 56%, a composer never below 76%) meant the slider stopped
+   matching what it said: at 40% the panes still read as 60–80% solid.
+
+   The number is continuous. It used to fold into a `data-transparency='opaque'`
+   switch at 100%, which made 100% and 99% two different designs: every pane
+   snapped from solid to frosted in one step, and the sidebar — which keeps its
+   own material token, not this fill — went the *other* way, so the one pane the
+   slider was supposed to solidify turned see-through at 100%.
+
+   Everything that has to fade rather than change colour reads --st-glass-fade,
+   which is 0 at 100% and 1 at 20%: the drawn grain on a dialog, the hairline of
+   light on a pane's top edge, a pane's own fill. The page behind it is one flat
+   colour — a wash of accent behind the shell left every card sitting on a
+   slightly different tone, which read as a cut-out rather than as a surface
+   floating above a background. */
+:root {
+  --st-glass-fade: 0;
+  /* Two finishes over the same slider. A real blur only shows on a page that has
+     something to blur, and behind most panes here is a flat wash — so the finish
+     also has to be drawn: `frost` lays a fine white mist and keeps the hairline
+     along a pane's top edge quiet, `glass` lays no mist and lets that edge catch
+     the light. Both mist and edge are 0 at a solid pane, so 100% looks the same
+     in both and the slider stays the only number that decides how solid it is. */
+  --st-glass-veil: rgba(255, 255, 255, 0);
+  --st-glass-lip: .03;
+}
+html[data-glass-texture='frost'] {
+  --st-glass-veil: rgba(255, 255, 255, calc(.032 * var(--st-glass-fade, 0)));
+  --st-glass-lip: .006;
+}
+
+/* Frosted, not merely see-through: a pane is filled with its own colour at the
+   opacity the slider asks for, so what shows through reads as glass rather than
+   as text lines. The frost itself is drawn — a fine grain, a hairline of light
+   along the top edge — because a real blur is what made every click in a dialog
+   cost a frame: Chromium re-runs the whole backdrop pass whenever anything
+   inside the pane repaints, and one switch on this page measured 125ms a frame
+   at 1280px. Drawn instead, the same click costs 21ms and drops no frame.
+   A dialog keeps a denser fill than a card by tone, not by floor: its base is
+   one step below a card's, and its scrim is what pushes the page back. */
+.nav,
+.main__head {
+  background-color: color-mix(in srgb, var(--st-surface-2) var(--st-glass-pct, 100%), transparent);
+}
+/* A card is a surface of its own, not a tint of the page: it takes the brighter
+   of the two tones so it lifts off the background, a hairline that traces its
+   own radius, and one soft shadow. The four stacked offsets this used to carry
+   (18px travel at 7px blur) drew an edge the radius never reached, so the eye
+   caught a square corner at the foot of every card. */
+.st-card {
+  /* One step above its pane, plus a touch of white: on a black page the two
+     dark tones are 9 levels apart, which the eye reads as one surface with a
+     line drawn on it rather than as a card lying on top. */
+  background-color: color-mix(in srgb, color-mix(in srgb, var(--st-surface-2) 97%, #ffffff) var(--st-glass-pct, 100%), transparent);
+  background-image: linear-gradient(var(--st-glass-veil), var(--st-glass-veil));
+  background-clip: padding-box;
+  border-color: transparent;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--st-line) 90%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, calc(.05 + var(--st-glass-lip, .03) * var(--st-glass-fade, 0))),
+    var(--st-sh-card);
+}
+/* The sidebar also carried the liquid material token, which is a fixed 68% —
+   below the slider's own floor, and the reason a 100% sidebar was the most
+   transparent thing on the page. The number above is now the only input. */
+.nav {
+  background-image: linear-gradient(var(--st-glass-veil), var(--st-glass-veil));
+}
+/* The strip that carries the composer is not a surface. Filling it painted a
+   grey band the width of the column behind a box that already has a fill of its
+   own; the box is the surface, the strip is space around it.
+   A settings section is not a surface either: it only groups titled rows, and a
+   filled, square block of it drew a hard corner across the dialog's rounded
+   one — the black right angle behind the text. */
+.composer {
+  background: transparent;
+  border-top-color: transparent;
+}
+/* A group of settings rows is a tone, not a box. Filled, it drew a block whose
+   corners are square wherever the pane cuts it — the black right angle behind
+   the text — so inside the pane the rows sit straight on the dialog instead. */
+html .settings-pane .st-card--flush {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+/* ---------- a settings panel is built when it is looked at ------------------
+   Every section of a panel was laid out and painted at once, including the
+   download panel with its model list, so opening Settings cost two dropped
+   frames before anything showed. A section that is off screen keeps its box and
+   skips the work; navigating by index still scrolls to it. */
+.settings-pane .settings-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 360px;
+}
+
+/* The dialog's own frame: a 1px line around a rounded pane reads as a box drawn
+   around the glass, which is the one thing a flat surface does not have. */
+.dialog-surface { border-color: transparent; isolation: isolate; }
+/* The composer sits on top of the transcript, so it relies on the frost the
+   html[data-glass='on'] block turns on: at a low slider the text underneath is
+   blurred, and the pane still reads as glass rather than as a window. */
+.st-composer {
+  background-color: color-mix(in srgb, var(--st-surface) var(--st-glass-pct, 100%), transparent);
+  background-image: linear-gradient(var(--st-glass-veil), var(--st-glass-veil));
+}
+/* The dialog takes the same slider as every other pane. What keeps the page
+   from ghosting through it is the scrim, not the fill: the page is pushed back
+   to a quarter of its brightness first, so even a half-transparent dialog sits
+   on a wash instead of on the headline behind it. Its tone stays one step below
+   a card's, so a card reads as a surface laid on the dialog rather than as a
+   patch of the same colour. */
+.dialog-surface {
+  background-color: color-mix(in srgb, var(--st-surface) var(--st-glass-pct, 100%), transparent);
+  background-image: linear-gradient(var(--st-glass-veil), var(--st-glass-veil));
+}
+/* Granite, not glass, at 100%: the grain is a layer of its own so its strength
+   can follow the slider. Behind the text (a negative index inside the dialog's
+   own stacking context) so the copy is never speckled. */
+.dialog-surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image: var(--st-glass-grain);
+  background-blend-mode: soft-light;
+  opacity: calc(var(--st-glass-fade, 0) * .45);
+}
+/* Frost keeps its grain a touch heavier: the mist above already lifts the pane,
+   and the grain is what keeps it reading as a surface rather than as a brighter
+   rectangle. Still 0 at a solid pane. */
+html[data-glass-texture='frost'] .dialog-surface::after {
+  opacity: calc(var(--st-glass-fade, 0) * .62);
+}
+/* A real frosted pass, switched on by the slider. At 100% the pane fills are
+   drawn (grain plus the edge light) and nothing is filtered, which is what
+   keeps a click inside a dialog at 21ms; below 98% the page behind a pane is
+   blurred, so it reads as glass instead of as text lines under the copy.
+   A card is left out on purpose: it already sits on a blurred pane, so a second
+   pass would buy nothing and cost a frame on every repaint. */
+html[data-glass='on'] .nav,
+html[data-glass='on'] .dialog-surface,
+html[data-glass='on'] .composer,
+html[data-glass='on'] .st-composer,
+html[data-glass='on'] .menu,
+html[data-glass='on'] .popover,
+html[data-glass='on'] .toast,
+html[data-glass='on'] .modal,
+/* A hint bubble is the one pane that appears on top of a line of text, so at a low slider it needs the frost more than any other: without
+   it the sentence behind the bubble reads through the sentence inside it. */
+html[data-glass='on'] .hint-dot__pop {
+  -webkit-backdrop-filter: blur(var(--st-glass-blur, 0px)) saturate(var(--st-glass-sat, 1.08)) brightness(var(--st-glass-bright, 1));
+  backdrop-filter: blur(var(--st-glass-blur, 0px)) saturate(var(--st-glass-sat, 1.08)) brightness(var(--st-glass-bright, 1));
+}
+/* A hairline of light on the top edge is what makes a blurred pane read as
+   glass rather than as a translucent rectangle. It fades with the same number:
+   on a solid pane it would be a white line drawn across a flat surface. */
+.dialog-surface {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc((.045 + var(--st-glass-lip, .03)) * var(--st-glass-fade, 0))), var(--st-sh-pop);
+}
+/* A card is not a popover: it sits on the page, not over it, so it keeps the
+   card shadow. Its shadow is set with the rest of the card above. */
+/* Menus, popovers and toasts float over text, so they take the slider too, but
+   they are the surfaces where a wrong number is noticed first: they are small,
+   they appear under the pointer, and their own blur is what keeps a paragraph
+   from reading through a dropdown. */
+:root {
+  /* The slider decides how much of the page shows through — but a menu or a toast sits over a paragraph, so it
+     starts near solid (84%) and only gives up the last step: at 100% it is opaque, at 20% it is still 87% filled,
+     where the old `var(--st-glass-pct)` left 40% and the text underneath read straight through the words. */
+  --st-material-tint: color-mix(in srgb, var(--st-surface) calc(72% + var(--st-glass-pct, 100%) * .28), transparent);
+  --st-material-tint-strong: color-mix(in srgb, var(--st-surface) calc(84% + var(--st-glass-pct, 100%) * .16), transparent);
+}
+[data-transparency='opaque'] {
+  --st-material-tint: var(--st-surface);
+  --st-material-tint-strong: var(--st-surface);
+}
+
+/* ---------- Black & Red palette -------------------------------------------
+   The house style: a true black page, panels lifted a shade, and one red for
+   everything the person can act on — buttons, checkboxes, slider thumbs,
+   focus rings, the accent line under a selected row. Red on black loses the
+   contrast green had, so the accent used as *text* is a lighter step of the
+   same hue (--st-accent-text) and warnings take amber, which stays readable
+   next to a red primary button. */
+html[data-palette='red'][data-theme='dark'] {
+  --st-bg: #000000;
+  /* Panes sit two visible steps above the page, not one invisible one: at
+     #0b0b0c a pane and the black page behind it differ by so little that the
+     glass slider had nothing to show. Lowering the fill now darkens the pane
+     against that background, which is what makes the effect readable. */
+  --st-surface: #121216;
+  --st-surface-2: #1c1c21;
+  --st-line: #2a1a1c;
+  --st-line-soft: #1a1214;
+  --st-ink: #f5f1f1;
+  --st-ink-soft: #d8d0d0;
+  --st-ink-muted: #9b8e8e;
+  --st-icon: #e7dede;
+  --st-accent: #e11d2e;
+  --st-accent-hover: #ff3446;
+  --st-accent-ink: #ffffff;
+  --st-accent-tint: rgba(225, 29, 46, .16);
+  --st-accent-text: #ff6b78;
+  --st-accent-surface-ink: #fff1f2;
+  --st-focus: #ff3446;
+  --st-warn: #f0a63c;
+  --st-warn-tint: rgba(240, 166, 60, .16);
+  --st-warn-text: #f7c274;
+  --st-danger: #ff4d4f;
+  --st-danger-tint: rgba(255, 77, 79, .16);
+  --st-danger-text: #ff9b9c;
+  --st-code-bg: #08080a;
+  /* One soft edge per shadow. The stacked tight offsets these replace (18px of
+     travel at 7px of blur) drew a hard rectangle behind every card and bar, so
+     the corners of the box outlived the corners of the radius. */
+  --st-sh-card: 0 1px 2px rgba(0, 0, 0, .55), 0 8px 20px -10px rgba(0, 0, 0, .72);
+  --st-sh-bar: 0 2px 6px rgba(0, 0, 0, .5), 0 16px 36px -22px rgba(0, 0, 0, .8);
+  --st-sh-pop: 0 18px 48px rgba(0, 0, 0, .66), 0 0 0 1px rgba(255, 255, 255, .04);
+  color-scheme: dark;
+}
+/* The two tokens that were pinned to the brand green follow this palette too. */
+html[data-palette='red'] {
+  --st-audit-primary: var(--st-accent);
+  --st-audit-primary-dark: var(--st-accent);
+  --st-audit-primary-dark-hover: var(--st-accent-hover);
+  --st-audit-primary-hover: var(--st-accent-hover);
+  --st-chart-decode: var(--st-accent);
+  --st-chart-prefill: color-mix(in srgb, var(--st-accent) 60%, var(--st-surface));
+}
+/* Selection and the text caret are part of the accent, not the OS blue. */
+html[data-palette='red'] ::selection {
+  background: color-mix(in srgb, var(--st-accent) 45%, transparent);
+  color: var(--st-ink);
+}
+html[data-palette='red'] * { caret-color: var(--st-accent); }
+/* Away from the accent the page keeps a black scroller: a red thumb on every
+   list would read as a warning. */
+html[data-palette='red'] *::-webkit-scrollbar-thumb { background-color: #2a1a1c; }
+html[data-palette='red'] *::-webkit-scrollbar-thumb:hover { background-color: #4a2226; }
+
+/* ---------- dialog rows line up with the fields they surround --------------
+   `.dialog-body` reserves its scrollbar gutter even when the content fits
+   (app.css: scrollbar-gutter). That pushed every field 11px inside the edges
+   the header and the action row use, so buttons hung out past the inputs they
+   act on. Give those two rows the same width back. The folder browser sets its
+   body to overflow:hidden — no gutter, so it is left alone. */
+.dialog-surface:not(.folderbrowser):has(> .dialog-body) > .dialog-head,
+.dialog-surface:not(.folderbrowser):has(> .dialog-body) > .dialog-actions {
+  padding-right: calc(24px + 11px);
+}
+
+/* ---------- one icon column in the rail ------------------------------------
+   The rail's header keeps the same left inset as the open column, so the
+   collapse control does not move when the column does. */
+.app[data-rail='true'] .nav__top { justify-content: flex-start; padding: 0 12px; }
+.app[data-rail='true'] .nav__top-gap { display: none; }
+.app[data-rail='true'] .nav__top .nav__collapse { margin-inline-start: 0; }
+
+/* The send button was a size smaller than the round controls beside it, so the
+   composer's bottom row had two heights in it. */
+.st-composer__bar > .st-btn.st-btn { height: 36px; min-height: 36px; }
+
+/* ---------- grain: the frost this renderer can afford ----------------------
+   Fine, desaturated noise at the same scale as the system's acrylic. Tiled, so
+   it costs one small texture instead of a full-screen filter pass. */
+:root {
+  --st-glass-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='0.14'/%3E%3C/svg%3E");
+}
+
+/* ---------- the window's own caption --------------------------------------
+   The shell opens without a system title bar, so the page draws the three
+   buttons where this system puts them and keeps the strip under them draggable.
+   46x32 is the Windows metric; sitting flush against the corner is what makes
+   the row read as window chrome rather than as three controls in a toolbar. */
+.chrome {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 900;
+  display: flex;
+  height: 32px;
+}
+.chrome__btn {
+  width: 46px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--st-ink-soft);
+  cursor: default;
+  transition: background-color .12s linear, color .12s linear;
+}
+.chrome__btn:hover { background: color-mix(in srgb, var(--st-ink) 10%, transparent); color: var(--st-ink); }
+.chrome__btn:active { background: color-mix(in srgb, var(--st-ink) 16%, transparent); }
+.chrome__btn--close:hover { background: #c42b1c; color: #fff; }
+.chrome__btn--close:active { background: #b02518; color: #fff; }
+.chrome__btn svg { width: 14px; height: 14px; display: block; }
+/* The caption's theme control is an arrow now: it opens the list of looks in
+   place, so reaching a wallpaper no longer means a trip to Settings. It carries
+   the theme's own accent, which is the one hint a sun/moon toggle never gave. */
+.chrome__btn--theme { color: color-mix(in srgb, var(--st-accent-text) 78%, var(--st-ink-soft)); padding: 0; }
+.chrome__btn--theme:hover { color: var(--st-accent-text); }
+.chrome__btn--theme svg { width: 15px; height: 15px; transition: transform .18s var(--st-ease-standard); }
+.chrome__btn--theme[data-open] { background: color-mix(in srgb, var(--st-ink) 14%, transparent); }
+.chrome__btn--theme[data-open] svg { transform: rotate(-180deg); }
+/* The caption's switcher is the Settings gallery at three quarters: the same
+   cards, three to a row, so a look is recognised from its picture rather than
+   read off a colour chip. */
+.theme-menu {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+/* The two live numbers sit under the looks, in the same panel: which picture,
+   and how much of it comes through. Read together they are one decision, and
+   the slider's effect is visible in the panel that holds it. */
+.theme-fine {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--st-ink) 10%, transparent);
+}
+.theme-fine__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+}
+.theme-fine__label {
+  flex: none;
+  font-size: var(--st-fs-xs);
+  color: var(--st-ink-muted);
+  white-space: nowrap;
+}
+.theme-fine__range {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.theme-fine__value {
+  flex: none;
+  width: 36px;
+  text-align: right;
+  font-size: var(--st-fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--st-ink-soft);
+}
+.theme-fine .st-tabs {
+  flex: 1;
+  min-width: 0;
+  /* Two equal halves, labels centred: the pair reads as one control that says
+     "this or that", not as two buttons that happen to sit side by side. */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.theme-fine .st-tab {
+  justify-content: center;
+  height: calc(30px * var(--st-ui-scale));
+  padding: 0 8px;
+}
+.theme-card[data-compact] .theme-card__hit { gap: 5px; }
+.theme-card[data-compact] .theme-card__thumb { border-radius: 8px; }
+.theme-card[data-compact] .theme-card__name {
+  font-size: var(--st-fs-xs);
+  line-height: 1.25;
+  /* Under a picture the name is a caption, so it sits under the middle of it. */
+  text-align: center;
+}
+.theme-card[data-compact] .theme-card__mark,
+.theme-card[data-compact] .theme-card__play {
+  bottom: 3px;
+  width: 11px;
+  height: 11px;
+}
+.theme-card[data-compact] .theme-card__mark { right: 4px; }
+.theme-card[data-compact] .theme-card__play { left: 4px; }
+.theme-card[data-compact] .theme-card__remove { top: 4px; right: 4px; width: 18px; height: 18px; }
+/* The caption owns the top-right corner, so the row it covers steps back. */
+/* Focus mode draws one bar of its own along the very top — the same 44px the
+   caption sits on. Its leave button landed under the window's close button, so
+   the way out of focus mode was the way out of the app. */
+html[data-chrome='true'] .focusbar { padding-right: 198px; }
+
+html[data-chrome='true'] .main__head { padding-right: 198px; }
+html[data-chrome='true'] .mobile-bar { padding-right: 198px; }
+/* The conversation's title bar is the first row of the page, so the caption
+   floats over its right end. Its own buttons step out from under the window's. */
+html[data-chrome='true'] .chat-toolbar__conversation { padding-right: 198px; }
+
+/* ---------- a dialog stands in front of the page, not in it ----------------
+   A pane at a low slider value has the page itself behind it, so the scrim is
+   what separates the two: deep enough that the largest type behind reads as a
+   shape rather than as words, light enough that the shape is still there to be
+   seen through the glass. At 100% the pane is solid and the scrim only shows
+   as the margin around it. */
+[data-theme='dark'] .dialog-scrim { background: rgba(0, 0, 0, .14); }
+[data-theme='light'] .dialog-scrim { background: rgba(18, 12, 14, .18); }
+
+/* ---------- the window's outer edge ----------------------------------------
+   The corners belong to the compositor. The shell asks DWM for a round window
+   (DWMWA_WINDOW_CORNER_PREFERENCE) and that is the only thing that can shape
+   the frame: a clip-path on the root clips the page's content but not its
+   canvas background, so the corner it leaves behind is a lighter wedge drawn
+   inside the window's own corner — a seam, not a radius. Left to DWM. */
+
+/* ---------- the folder chip floats over the box -----------------------------
+   It used to sit in the flow above the composer, so it cost 34px of the page —
+   at 640px tall that was most of the row the usage card lost. Hovering it over
+   the box gives the height back and keeps the chip one click from the message
+   it scopes. */
+.composer__inner > .folderchip {
+  position: absolute;
+  left: 2px;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  margin: 0;
+  max-width: min(46ch, 100%);
+  padding-right: 4px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--st-surface) 86%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-ink) 9%, transparent), 0 6px 20px rgba(0, 0, 0, .28);
+}
+.composer__inner > .folderchip .folderchip__pick { border-radius: 10px; }
+
+/* The message box is the surface: a rounded fill with no frame around it. The
+   1.5px outline drew a second rectangle inside the composer's own edge, and on
+   a 100% slider it was the only thing that read as a border on a flat pane. */
+.composer { padding-top: 8px; }
+.composer .st-composer {
+  border: 0;
+  border-radius: 16px;
+  background-color: color-mix(in srgb, var(--st-surface) var(--st-glass-pct, 100%), transparent);
+}
+.composer .st-composer:focus-within { border: 0; }
+/* The floating chip sits over the last 34px of the column, so the transcript
+   keeps that much clear at its end. A start page centres itself and does not
+   want the gap. */
+.main__body.chat:not(:has(.usage-home)):not(:has(.first-chat-start)) { padding-bottom: 46px; }
+/* The start page reads from the top edge rather than dead centre: centred in a
+   tall window it opened with eighty pixels of air above the heading, and on a
+   short one the card started that much lower and lost its legend under the
+   composer. The heading sits a few pixels under the top line; width stays
+   centred and the spare height falls below. */
+/* The column's 20px tail exists to keep a transcript's last line off the very
+   edge; the start page has the composer right below it, so 4px is enough and the
+   other 16 belong to the card. */
+.chat__inner:has(> .usage-home) { padding-top: 2px; padding-bottom: 4px; }
+.main__body.chat:has(.usage-home) { padding-block: 0; }
+.usage-home {
+  padding-block: 0;
+  margin: clamp(0px, 1vh, 14px) auto auto;
+}
+.usage-home > h2 { margin-bottom: clamp(16px, min(4.2vh, 44px), 44px); }
+
+/* ---------- the sidebar keeps the mark in its own corner -------------------
+   The top row was a single collapse button where the wordmark used to be; the
+   mark goes back on the left, at the size the header is tall. The rail has no
+   room for a wordmark beside the button, so there it steps aside. */
+.nav__top .brand { margin-inline-end: auto; }
+.app[data-rail='true'] .nav__top .brand { display: none; }
+
+/* ---------- the folder chip is one pill, not two rings ---------------------
+   The chip carried a 10px radius, its inner button carried 10px again and the
+   outer inset line sat 1px inside the fill: three arcs that did not share a
+   centre, which is what read as a corner that failed to draw. One pill, one
+   clip, the button fills it. */
+.composer__inner > .folderchip {
+  left: 4px;
+  bottom: calc(100% + 8px);
+  padding: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--st-surface) 80%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-ink) 11%, transparent), 0 6px 20px rgba(0, 0, 0, .30);
+}
+.composer__inner > .folderchip .folderchip__pick { height: 26px; padding: 0 11px; border-radius: 999px; }
+.composer__inner > .folderchip .folderchip__x { border-radius: 999px; }
+.composer__inner > .folderchip .folderchip__pick:hover:not(:disabled) { background: color-mix(in srgb, var(--st-ink) 8%, transparent); }
+
+/* ---------- the folder is an icon on the box's top edge --------------------
+   "Work space" is the default, not a choice, and as a plate above the composer
+   it was the loudest thing on a page where nothing had been picked — over the
+   usage card it sat on the date row, over a transcript it sat on the last line.
+   Closed, it is now only the folder mark: 24×22, no fill, no line, no shadow,
+   sitting 2px over the box's top-left corner, the name and the path on hover.
+   A click opens it into the full control (name, picker, and the x that goes back
+   to the workspace); a click outside, or Escape, puts the mark back. */
+.composer__inner > .folderchip {
+  transition: opacity .16s ease, transform .16s ease;
+}
+.composer__inner > .folderchip[data-open='false'] {
+  bottom: calc(100% + 2px);
+  left: 14px;
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: none;
+}
+.composer__inner > .folderchip[data-open='false'] .folderchip__pick {
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--st-ink-muted);
+}
+.composer__inner > .folderchip[data-open='false'] .folderchip__pick:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--st-ink) 9%, transparent);
+  color: var(--st-ink);
+}
+/* Over a picture the pill took the surface fill to stay legible above running
+   words. The mark is one glyph in the strip the transcript already keeps clear,
+   so it stays bare in both looks — the hover fills it in, like every other
+   control on the page. */
+html[data-hero] .app .composer__inner > .folderchip[data-open='false'],
+html[data-glass-texture='frost'][data-hero] .app .composer__inner > .folderchip[data-open='false'] {
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer__inner > .folderchip { transition: none; }
+}
+
+/* ---------- Context Optimizer: a disclosure, not a bordered fieldset -------
+   <details> with a default triangle and a 1px fieldset inside a settings row
+   drew two frames around three inputs and left the buttons floating under
+   them. The header is now a row you can click, the body has no frame, and the
+   actions sit on the right edge of the field column. */
+.co { width: 100%; min-width: 0; }
+.co__head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--st-ink) 6%, transparent);
+  color: var(--st-ink);
+  font-size: var(--st-fs-sm);
+  cursor: pointer;
+  list-style: none;
+}
+.co__head::-webkit-details-marker { display: none; }
+.co__head:hover { background: color-mix(in srgb, var(--st-ink) 10%, transparent); }
+.co__head .st-icon { color: var(--st-ink-muted); transition: transform .18s var(--st-ease); }
+.co[open] .co__head .st-icon { transform: rotate(90deg); }
+.co__head em { margin-inline-start: auto; font-style: normal; font-size: var(--st-fs-xs); color: var(--st-ink-muted); }
+.co__head em[data-on] { color: var(--st-accent-text); }
+.co__body { display: grid; gap: 10px; padding: 12px 2px 0; }
+.co__switch { display: flex; align-items: center; gap: 8px; font-size: var(--st-fs-sm); color: var(--st-ink); }
+.co__field { display: grid; gap: 5px; min-width: 0; color: var(--st-ink-muted); font-size: var(--st-fs-xs); }
+.co__field .st-input { width: 100%; box-sizing: border-box; }
+.co__actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 2px; }
+
+/* ---------- the usage chart is drawn from the accent ---------------------- */
+.usage-model-chart .usage-grid line { stroke: var(--st-line-soft); stroke-dasharray: 2 4; }
+.usage-model-chart .usage-grid--base line { stroke: var(--st-line); stroke-dasharray: none; }
+.usage-model-chart .usage-bar-value { fill: var(--st-ink-muted); font-size: calc(10px * var(--st-fs-scale, 1)); font-family: inherit; }
+.usage-model-chart > g:hover rect { filter: brightness(1.18); }
+@media (prefers-reduced-motion: reduce) { .usage-model-chart > g:hover rect { filter: none; } }
+
+/* ---------- every floating surface wears the same glass -------------------
+   A hint bubble, a menu, a popover and a toast are all "above the page", so
+   they share one material: the slider's tint at a floor that keeps text
+   readable, drawn grain instead of a blur, one hairline of light on the top
+   edge. Without this the hint bubble was the only flat, unfrosted panel left
+   in a translucent window. */
+.hint-dot__pop,
+.menu,
+.popover,
+.toast {
+  /* A menu opens on top of a paragraph, so it is the one pane that cannot take
+     the slider as it is: at 40% the sentence behind it read straight through
+     the sentence inside it ("此菜单做好看一些" — the dropdown looked like a sheet
+     of tracing paper). It now starts near solid and only gives up the last
+     step, the same rule the dialog and the folder pill follow; the glass is
+     carried by the edge, the lip and the frost, not by how much shows through.
+     A frosted finish may go lower because the mist and a real blur put a body
+     behind the words. */
+  background-color: color-mix(in srgb, var(--st-surface-2) calc(84% + var(--st-glass-pct, 100%) * .16), transparent);
+  background-image: linear-gradient(var(--st-glass-veil), var(--st-glass-veil));
+  border: 1px solid color-mix(in srgb, var(--st-line) 88%, transparent);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc((.045 + var(--st-glass-lip, .03)) * var(--st-glass-fade, 0))), var(--st-sh-pop);
+}
+html[data-glass-texture='frost'] .hint-dot__pop,
+html[data-glass-texture='frost'] .menu,
+html[data-glass-texture='frost'] .popover,
+html[data-glass-texture='frost'] .toast {
+  background-color: color-mix(in srgb, var(--st-surface-2) calc(58% + var(--st-glass-pct, 100%) * .28), transparent);
+}
+.hint-dot__pop { line-height: 1.6; padding: 12px 14px; }
+.usage-model-chart .usage-bar-track { fill: color-mix(in srgb, var(--st-ink) 5%, transparent); }
+.usage-model-chart .usage-bar-value { font-size: calc(11px * var(--st-fs-scale, 1)); fill: var(--st-ink-soft); }
+
+/* A disclosure row is not a 260px control: what it opens needs the width of the
+   row, so the label goes on top and the body spans the field. */
+.field:has(.co) { flex-direction: column; align-items: stretch; gap: 10px; }
+.field:has(.co) .field__control { width: 100%; justify-content: flex-start; }
+
+/* ---------- panes the stock rules painted solid --------------------------
+   A few surfaces carry a `background` of their own further up the cascade — the chat's top bar (app.css: `.chat-toolbar`), the command
+   palette, the dashboard card and its tiles (annotation-fixes.css). Each rule is more specific than the one the slider is written with, so
+   they stayed fully opaque at every value: the two boxes that were circled at 30%. Each is repeated here with the same selector shape it was
+   written with, which is enough — same specificity, later in the file — and every pane now answers to the number in Settings. */
+.chat-toolbar {
+  background-color: color-mix(in srgb, var(--st-surface) var(--st-glass-pct, 100%), transparent);
+  background-image: linear-gradient(var(--st-glass-veil), var(--st-glass-veil));
+}
+.main__head.main__head--plain {
+  background-color: color-mix(in srgb, var(--st-surface) var(--st-glass-pct, 100%), transparent);
+  background-image: linear-gradient(var(--st-glass-veil), var(--st-glass-veil));
+}
+/* The command palette is a floating pane like a menu: same material, one step above its pane. */
+.modal {
+  background-color: color-mix(in srgb, var(--st-surface-2) var(--st-glass-pct, 100%), transparent);
+  background-image: linear-gradient(var(--st-glass-veil), var(--st-glass-veil));
+}
+.chatcol:has(.first-chat-start) .st-composer {
+  background-color: color-mix(in srgb, var(--st-surface) var(--st-glass-pct, 100%), transparent);
+}
+.usage-card {
+  background-color: color-mix(in srgb, var(--st-surface-2) var(--st-glass-pct, 100%), transparent);
+  background-image: linear-gradient(var(--st-glass-veil), var(--st-glass-veil));
+}
+/* The tile is one step above the card, the same way a card is one above its
+   pane: a tile that matched the card would read as a drawn rectangle. */
+.usage-stats > div {
+  background-color: color-mix(in srgb, color-mix(in srgb, var(--st-surface-2) 92%, #ffffff) var(--st-glass-pct, 100%), transparent);
+}
+.usage-heatmap > span {
+  background-color: color-mix(in srgb, color-mix(in srgb, var(--st-surface-2) 88%, #ffffff) var(--st-glass-pct, 100%), transparent);
+}
+
+/* ============================================ settings screens: one dense step ==
+   The pages behind Models, Serving and Skills were drawn a step too large: the
+   column never set a font size, so anything without an explicit one — the value
+   of a summary row, a <code> URL, a section's body copy — fell back to the
+   browser's 16 px while the rest of the app reads at 12.5. The rows came out
+   78 px tall and the cards looked like a screenshot at 125%.
+
+   Owner, 12-01: "shrink the settings panes to half, and lay them out again".
+   This block is that pass: every size here is half of the 16/18 px the pages
+   opened with, and the rhythm (padding, gap, control height) comes down with
+   the type — a 44 px control around a 9 px label is the same mistake the other
+   way up. The left rail is deliberately outside the scope: its size was called
+   fine.
+
+   The reader's text size still multiplies through — every number carries
+   `--st-fs-scale`.
+
+   Owner, 12-01 (second pass): "这四张图都有字体大". The pages are laid out in the
+   settings window now, which is wider than the old dialog, and the type was
+   still the reading size — one notch up from what a settings page should read
+   at. So the panel takes `--st-set-fs` instead: the reading size times .9, kept
+   as one number in the store (applyPrefs) so the surface and every control in
+   it come down together, and a bigger reading size still lifts the panel with
+   it. */
+:root { --st-set-fs: 1; }
+/* Every panel inside the settings surface reads its sizes from `--st-fs-scale`,
+   so re-declaring that one number here brings the whole surface — including the
+   panel components it borrows from other screens — down by the same step. */
+.settings-surface { --st-fs-scale: var(--st-set-fs); }
+.main:has(> .main__body:not(.chat)) {
+  font-size: calc(9px * var(--st-fs-scale));
+  --st-fs-xs: calc(8px * var(--st-fs-scale));
+  --st-fs-sm: calc(8.5px * var(--st-fs-scale));
+  --st-fs-md: calc(9px * var(--st-fs-scale));
+  --st-fs-base: calc(9.5px * var(--st-fs-scale));
+  --st-fs-lg: calc(11px * var(--st-fs-scale));
+  --st-fs-xl: calc(13px * var(--st-fs-scale));
+}
+/* Settings is read while people look something up, not while they work: it sits
+   one step above the other panels, which is also what the owner asked for twice
+   ("字体大" then, "设置内容里面的字体稍微大一些"). Everything inside the panel is
+   on this ladder — a row label at --st-fs-md (10), the rail at 11, a section
+   heading at --st-fs-lg (12) — so raising it here moves the whole panel, leaves
+   the chat alone, and still answers the text slider. */
+.settings-surface {
+  font-size: calc(10px * var(--st-fs-scale));
+  --st-fs-xs: calc(8.5px * var(--st-fs-scale));
+  --st-fs-sm: calc(9px * var(--st-fs-scale));
+  --st-fs-md: calc(10px * var(--st-fs-scale));
+  --st-fs-base: calc(10.5px * var(--st-fs-scale));
+  --st-fs-lg: calc(12px * var(--st-fs-scale));
+  --st-fs-xl: calc(14px * var(--st-fs-scale));
+}
+/* --------------------------------------------------------------- the head ---
+   One strip: page name, its one-line detail, then the page's own controls. */
+.main:has(> .main__body:not(.chat)) .main__head {
+  min-height: 0;
+  padding-block: 7px;
+  row-gap: 6px;
+}
+.main:has(> .main__body:not(.chat)) .main__head .main__titles {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.main:has(> .main__body:not(.chat)) .main__title {
+  font-size: calc(11px * var(--st-fs-scale));
+}
+.main:has(> .main__body:not(.chat)) .main__title-detail {
+  font-size: calc(8.5px * var(--st-fs-scale));
+}
+.main:has(> .main__body:not(.chat)) .main__actions {
+  gap: 6px;
+}
+.main:has(> .main__body:not(.chat)) .main__actions .st-btn:not(.st-btn--icon),
+.main:has(> .main__body:not(.chat)) .main__actions .st-input {
+  height: 26px;
+  padding-inline: 9px;
+  font-size: calc(8.5px * var(--st-fs-scale));
+}
+.main:has(> .main__body:not(.chat)) .main__actions .st-btn--icon {
+  width: 26px;
+  height: 26px;
+}
+.main:has(> .main__body:not(.chat)) .main__actions .st-icon,
+.main:has(> .main__body:not(.chat)) .main__actions svg {
+  width: 12px;
+  height: 12px;
+}
+/* ---------------------------------------------------------------- surface --- */
+.main:has(> .main__body:not(.chat)) .wrap {
+  padding-block: 12px;
+}
+.main:has(> .main__body:not(.chat)) .stack--lg {
+  gap: 12px;
+}
+.main:has(> .main__body:not(.chat)) .st-card {
+  padding: 12px 14px;
+}
+/* Off the ladder rather than at a literal step, so a page that re-declares the ladder on its own body
+   (the extensions pages, annotation-fixes.css) brings its headings with it instead of leaving them at
+   the panel's size while everything under them came down. */
+.main:has(> .main__body:not(.chat)) .h2,
+.main:has(> .main__body:not(.chat)) .h3 {
+  font-size: var(--st-fs-lg);
+}
+.main:has(> .main__body:not(.chat)) .h4 {
+  font-size: var(--st-fs-base);
+}
+/* --------------------------------------------------- label / value tables ---
+   `min-height: 64px` came from the serving review and kept every row a third
+   taller than its own text; the copy button set the floor instead. Both go. */
+.main:has(> .main__body:not(.chat)) .summary-list {
+  margin: 6px 0;
+}
+.main:has(> .main__body:not(.chat)) .serving-overview .summary-list > div,
+.main:has(> .main__body:not(.chat)) .summary-list > div {
+  min-height: 0;
+  padding-block: 6px;
+  gap: 12px;
+}
+.main:has(> .main__body:not(.chat)) .summary-list dt,
+.main:has(> .main__body:not(.chat)) .summary-list dd code {
+  font-size: calc(9px * var(--st-fs-scale));
+}
+.main:has(> .main__body:not(.chat)) .summary-list dd .st-btn--icon {
+  width: 22px;
+  height: 22px;
+}
+.main:has(> .main__body:not(.chat)) .api-status {
+  font-size: calc(9px * var(--st-fs-scale));
+  gap: 6px;
+}
+.main:has(> .main__body:not(.chat)) .api-status__dot {
+  width: 6px;
+  height: 6px;
+}
+.main:has(> .main__body:not(.chat)) .api-status[data-active='true'] .api-status__dot {
+  outline-width: 2px;
+}
+/* A quiet "?" that matches the smaller label it sits beside. */
+.main:has(> .main__body:not(.chat)) .hint-dot {
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
+  font-size: calc(8px * var(--st-fs-scale));
+}
+/* ---------------------------------------------------------------- skills ---
+   One line per skill: the description lives behind the dot now, so the row is a
+   list item, not a landing section. */
+.main:has(> .main__body:not(.chat)) .skills-page {
+  gap: 14px;
+}
+.main:has(> .main__body:not(.chat)) .skill-group {
+  gap: 8px;
+}
+.main:has(> .main__body:not(.chat)) .skill-row {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 6px 0;
+}
+.main:has(> .main__body:not(.chat)) .skill-symbol {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--st-r-sm);
+}
+.main:has(> .main__body:not(.chat)) .skill-symbol .st-icon,
+.main:has(> .main__body:not(.chat)) .skill-symbol svg {
+  width: 14px;
+  height: 14px;
+}
+.main:has(> .main__body:not(.chat)) .skill-copy {
+  gap: 3px;
+}
+.main:has(> .main__body:not(.chat)) .skill-row-actions {
+  gap: 10px;
+}
+/* The pencil was a 36 px touch target and set the row's height: with the row's own type at 10 px the
+   four skills sat 48 px apart, which reads as four sections. The row keeps its own height now. */
+.main:has(> .main__body:not(.chat)) .skill-row-actions .st-btn--icon {
+  width: 26px;
+  height: 26px;
+}
+/* --------------------------------------------------------------- models ---
+   The card's own controls sat at 44 px — a step above the 34 px control the
+   rest of the app draws for the same job. */
+.main:has(> .main__body:not(.chat)) .version-trigger,
+.main:has(> .main__body:not(.chat)) .select__trigger,
+.main:has(> .main__body:not(.chat)) .st-select {
+  height: 30px;
+}
+.main:has(> .main__body:not(.chat)) .native-model-actions .st-btn--primary {
+  height: 30px;
+}
+.main:has(> .main__body:not(.chat)) .native-host-metrics b,
+.main:has(> .main__body:not(.chat)) .memory-figures b,
+.main:has(> .main__body:not(.chat)) .pc-meter__top b {
+  font-size: calc(11px * var(--st-fs-scale));
+}
+.main:has(> .main__body:not(.chat)) .pc-meter__track {
+  height: 4px;
+}
+/* The model picker in the page's own row: 44 px tall with a 9 px label read as
+   an empty pill. It matches the head's controls now. */
+.main:has(> .main__body:not(.chat)) .main__head {
+  flex-wrap: nowrap;
+}
+.main:has(> .main__body:not(.chat)) .main__actions {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.main:has(> .main__body:not(.chat)) .family-trigger {
+  height: 26px;
+  padding-inline: 8px;
+  gap: 5px;
+  border-radius: 8px;
+  font-size: calc(9.5px * var(--st-fs-scale));
+}
+.main:has(> .main__body:not(.chat)) .family-trigger .st-icon,
+.main:has(> .main__body:not(.chat)) .family-trigger svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* ---- settings: the rows, not the words ----
+   The type here is already tiny (9px); what still made a settings pane 1906px tall
+   was the furniture around it: a 131px row for a 17px label, a 44px select, 20px
+   side padding and 24px between sections. Every row is now one line — label left,
+   control right — and the section rule sits closer to its heading. (owner, 12-02:
+   "其余都需要调整，布局继续调整") */
+.settings-surface .settings-body { gap: 14px; }
+.settings-surface .settings-section > h2 { margin-bottom: 6px !important; }
+.settings-surface .field { padding: 6px 12px; gap: 12px; flex-wrap: nowrap; align-items: center; }
+.settings-surface .field__main { flex: 1 1 auto; min-width: 0; }
+.settings-surface .field__label { line-height: 1.35; }
+.settings-surface .field__control { flex: 0 0 auto; width: 208px; }
+.settings-surface .field__control--wide { width: 288px; }
+.settings-surface .field__control > .row { justify-content: flex-end; }
+.settings-surface .st-input,
+.settings-surface .st-select,
+.settings-surface .select__trigger,
+.settings-surface .version-trigger { height: 26px; }
+.settings-surface .st-btn:not(.st-btn--icon) { height: 26px; padding-inline: 9px; }
+.settings-surface .st-btn--icon { width: 26px; height: 26px; }
+.settings-surface .field__control .st-slider { width: 130px; }
+.settings-surface .field__impact { margin-top: 2px; }
+/* A row whose control needs more than a field's width (a textarea, a list of
+   toggles) still gets its own line — one line per row is the rule, not a cage. */
+.settings-surface .field--stack { flex-wrap: wrap; }
+.settings-surface .field--stack .field__control { width: 100%; }
+.settings-surface .theme-group { gap: 6px; }
+
+/* ---------- a wallpaper's accent reaches the controls pinned to green ------
+   heroVars() writes --st-accent inline on <html>, which no stylesheet rule can
+   beat; but five tokens had been pinned to the brand green and therefore stay
+   green whatever the picture is. With a red look chosen the search button and
+   every switch came out emerald on a red window (owner, 12-02: "索索按钮在红色
+   主题下，是绿色按钮"). They are re-pointed at the accent the wallpaper already
+   supplies, so one picture still drives every control. */
+html[data-hero] {
+  --st-audit-primary: var(--st-accent);
+  --st-audit-primary-hover: var(--st-accent-hover);
+  --st-audit-primary-dark: var(--st-accent);
+  --st-audit-primary-dark-hover: var(--st-accent-hover);
+  /* The light-theme ink that sits on an accent fill (#086a4a) is the same green. */
+  --st-accent-surface-ink: var(--st-accent-text);
+}
+
+/* ------------------------------------------------- the settings window ------
+   Settings is its own operating-system window in the desktop app (main.rs,
+   `open_settings`), so this page is a window and not a dialog: no scrim, no
+   floating card, no rounded sheet inside a bigger surface. The strip at the top
+   is the caption — title left, minimise / maximise / close right — and it is the
+   drag region; the edges are the window's own, so resizing and snapping are the
+   system's doing and nothing here has to fake them.
+
+   The header is one compact row (was 80 px of dialog head, which the owner read
+   as an empty band with a rule under it — "把分割线向上调整"). 40 px holds the
+   title at every step of the text slider, so the rule under it never moves while
+   the slider is dragged. */
+.settings-window {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  /* No background of its own: the page's colour is the canvas behind the
+     wallpaper (body, app.css), and a layer painted here would cover the picture
+     — a negative z-index child paints under its ancestor's background. */
+  color: var(--st-ink);
+  overflow: hidden;
+}
+/* A wallpaper theme brings its picture along: the pane above it is the surface
+   at the glass slider's number, the same recipe the dialog uses, so the window
+   still reads as part of this app rather than a separate grey box. */
+.settings-window::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: color-mix(in srgb, var(--st-surface) calc(84% + var(--st-glass-pct, 100%) * .16), transparent);
+  pointer-events: none;
+}
+.settings-window > * { position: relative; z-index: 1; }
+.settings-window__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 4px 0 16px;
+  border-bottom: 1px solid var(--st-line);
+  user-select: none;
+  cursor: default;
+}
+.settings-window__title {
+  margin: 0;
+  font-size: calc(11px * var(--st-fs-scale));
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .01em;
+  color: var(--st-ink);
+}
+.settings-window__chrome { margin-left: auto; display: flex; align-items: center; }
+.settings-window__body {
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+  padding: 16px 18px 14px;
+}
+/* The panel fills the window up to the width it was drawn for: the rail keeps
+   its width, the pane scrolls. Past that the column is centred rather than
+   stretched — maximised, a row whose label sits at one edge and whose switch
+   sits at the other is a row the eye has to cross the screen to read. 1040 is
+   the window's own opening width, so this only bites once someone enlarges it. */
+.settings-window__body > .settings-layout {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+@media (max-width: 720px) {
+  .settings-window__bar { padding-left: 12px; }
+  .settings-window__body { padding: 12px 12px 10px; }
+}
+
+/* ======================================================== the sidebar ladder ==
+   The sidebar sat on the shell's ladder — 16px base, so the new-chat button was
+   15.2px and a chat row 14px — while every panel it sits next to ran a 9.5-10px
+   one. Two type sizes 1.5× apart in one window is what the owner kept seeing as
+   "字体太大", and because the sidebar is on screen next to every panel, it is
+   the one place that cannot borrow a size from context: it needs a ladder of its
+   own.
+
+   The values are the panel ladder, one step softer than the settings surface and
+   a step above a panel's body text: a row reads at 9.75 (the same as page body),
+   a workspace name and the new-chat button at 11.4, the group caption at 9.75,
+   the wordmark at 15.2. Geometry follows the type: a 36px row under 15px type was
+   airy, the same row is 30px here, sessions 28px, the new-chat button 34px, and
+   the icons drop from 18 to 15 so they keep their proportion to the label. */
+.nav {
+  font-size: calc(11px * var(--st-fs-scale, 1));
+  --st-fs-xs: calc(8.5px * var(--st-fs-scale, 1));
+  --st-fs-sm: calc(9px * var(--st-fs-scale, 1));
+  --st-fs-md: calc(10.5px * var(--st-fs-scale, 1));
+  --st-fs-base: calc(11px * var(--st-fs-scale, 1));
+  --st-fs-lg: calc(12.5px * var(--st-fs-scale, 1));
+  --st-fs-xl: calc(14px * var(--st-fs-scale, 1));
+}
+.nav .navitem { height: 30px; padding-inline: 8px; gap: 8px; }
+.nav .navitem svg { width: 15px; height: 15px; }
+.nav .nav-new { min-height: 34px; gap: 7px; }
+.nav .navgroup__label { font-size: var(--st-fs-sm); letter-spacing: .05em; padding: 0 8px 4px; }
+.nav .navsession { height: 28px; padding-inline: 8px; gap: 6px; }
+.nav .navsession__title, .nav .nav-recent__row-title { font-size: var(--st-fs-sm); }
+.nav .ws__name { font-size: var(--st-fs-md); }
+.nav .ws__empty, .nav .nav-damaged__note { font-size: var(--st-fs-xs); padding: 2px 8px 2px 20px; }
+.nav .ws__session { padding-left: 16px; }
+.nav .nav__more .brand__word { font-size: calc(13px * var(--st-fs-scale, 1)); }
+.nav .nav-search { margin-block: 8px; }
+.nav .session-overflow { width: 22px; height: 22px; }
+
+/* ====================================================== a denser dialog frame ==
+   Every dialog was laid out for 16px shell type: a 20px-padded band around a
+   44px close button (84px of chrome above the first field), 24px of body inset,
+   36px tabs, 48px fields and a 16px-inset footer — on a dialog whose own type is
+   now 9.75. Measured on the new-task dialog: the rule under the title sat 84px
+   down, the two tabs were 50px tall, the name field 48px, the text area 150px,
+   the footer 82px, and the whole thing read as a form with the air let out of a
+   different, larger app (owner, 12-01: "这个界面显得太空旷了 … 整个界面细致化").
+
+   Type and frame now step together: head 84 → 54, tabs 50 → 40, fields 48 → 32,
+   body inset 24 → 18, footer 82 → 56. The title rule is the line the owner asked
+   to move up, and it moves because the band above it got smaller, not because
+   the rule was dragged. */
+.dialog-surface .dialog-head { padding: 12px 18px; gap: 10px; }
+.dialog-surface .dialog-head .st-btn--icon,
+.dialog-surface .dialog-head .dialog-head__actions .st-btn--icon { width: 28px; height: 28px; }
+.dialog-surface .dialog-body { padding: 16px 18px; }
+.dialog-surface .dialog-actions { padding: 10px 18px; gap: 8px; }
+.dialog-surface .dialog-actions .st-btn { height: 30px; padding-inline: 14px; }
+.dialog-surface .st-tabs { padding: 3px; gap: 3px; }
+.dialog-surface .st-tab { height: 28px; padding: 0 12px; }
+.dialog-surface .st-input, .dialog-surface .select__trigger, .dialog-surface .st-select { height: 32px; }
+.dialog-surface .input-field { gap: 6px; }
+.dialog-surface .input-field > span { line-height: 1.3; }
+
+/* ====================================================== a denser dialog frame ==
+   Every dialog was laid out for 16px shell type: a 20px-padded band around a
+   44px close button (84px of chrome above the first field), 24px of body inset,
+   36px tabs, 48px fields and a 16px-inset footer — on a dialog whose own type is
+   now 9.75. Measured on the new-task dialog: the rule under the title sat 84px
+   down, the two tabs were 50px tall, the name field 48px, the text area 150px,
+   the footer 82px, and the whole thing read as a form with the air let out of a
+   different, larger app (owner, 12-01: "这个界面显得太空旷了 … 整个界面细致化").
+
+   Type and frame now step together: head 84 → 54, tabs 50 → 40, fields 48 → 32,
+   body inset 24 → 18, footer 82 → 56. The title rule is the line the owner asked
+   to move up, and it moves because the band above it got smaller, not because
+   the rule was dragged. */
+.dialog-surface .dialog-head { padding: 12px 18px; gap: 10px; }
+.dialog-surface .dialog-head .st-btn--icon,
+.dialog-surface .dialog-head .dialog-head__actions .st-btn--icon { width: 28px; height: 28px; }
+.dialog-surface .dialog-body { padding: 16px 18px; }
+.dialog-surface .dialog-actions { padding: 10px 18px; gap: 8px; }
+.dialog-surface .dialog-actions .st-btn { height: 30px; padding-inline: 14px; }
+.dialog-surface .st-tabs { padding: 3px; gap: 3px; }
+.dialog-surface .st-tab { height: 28px; padding: 0 12px; }
+.dialog-surface .st-input, .dialog-surface .select__trigger, .dialog-surface .st-select { height: 32px; }
+.dialog-surface .input-field { gap: 6px; }
+.dialog-surface .input-field > span { line-height: 1.3; }
+
+/* A page's view switch sits in the same row as its fields, so it has to be the
+   same height as them: the kit's 36px tab plus 4px of padding made a 50px
+   capsule next to a 29px search field, and the row read as two rows badly
+   aligned. 28px inside a 2px inset puts the whole switch at 32 — the field's own
+   height, which is what makes one row look like one row. */
+.main:has(> .main__body:not(.chat)) .main__head .st-tabs { padding: 2px; gap: 2px; }
+.main:has(> .main__body:not(.chat)) .main__head .st-tab { height: 28px; padding: 0 10px; }
+
+/* A page's view switch sits in the same row as its fields, so it has to be the
+   same height as them: the kit's 36px tab plus 4px of padding made a 50px
+   capsule next to a 29px search field, and the row read as two rows badly
+   aligned. 28px inside a 2px inset puts the whole switch at 32 — the field's own
+   height, which is what makes one row look like one row. */
+.main:has(> .main__body:not(.chat)) .main__head .st-tabs { padding: 2px; gap: 2px; }
+.main:has(> .main__body:not(.chat)) .main__head .st-tab { height: 28px; padding: 0 10px; }
+
+/* ------------------------------- 会话页的外壳：一排工具，不是一个标题栏 ----
+   聊天页跑在正文的阶梯上（`--st-fs-base` 18.67，`--st-fs-sm` 15.17），这样
+   读长段落舒服，但它把"外壳"也一起放大了：会话标题 16.33、子智能体胶囊
+   15.17、输入框下面那排「加载模型 / 手动 / 中」15.17 —— 比你自己敲进去的
+   字（14）还大，一排按钮压着一张卡片。别的页面标题是 11px × scale
+   （12.83），会话页是 16.33，同一级标题差 27%，来回切换就是在两种字号里跳。
+   所以：正文阶梯一字不动（问候语 23、消息正文照旧），只把**外壳**拉回与其
+   他页面同一级 —— 标题 11、胶囊 10、工具行 10.5，图标与按钮同步收一档，
+   头部 52 → 42、工具行 36 → 26，省下的高度还给输入区和对话。 */
+.app .chatcard .chat-toolbar {
+  height: calc(42px * var(--st-ui-scale));
+  min-height: calc(42px * var(--st-ui-scale));
+}
+.app .chatcard .chat-toolbar__conversation { gap: 8px; }
+/* 和其他页面同一级，但比对话正文（12）高一步：11 的时候标题和正文一样重，读起来像列表里
+   的第一行（用户 12-02：「红框内标题字体可以适当大一些」）。 */
+.app .chatcard .chat-toolbar__conversation > h1 {
+  font-size: calc(13px * var(--st-fs-scale));
+  line-height: 1.35;
+}
+.app .chatcard .chat-toolbar__conversation .chat-agents {
+  height: calc(22px * var(--st-ui-scale));
+  padding: 0 7px;
+  gap: 5px;
+  border-radius: 999px;
+  font-size: calc(10px * var(--st-fs-scale));
+  line-height: 1;
+}
+.app .chatcard .chat-toolbar__conversation .chat-agents__count { font-size: calc(9px * var(--st-fs-scale)); }
+.app .chatcard .chat-toolbar__conversation .chat-agents .st-icon { opacity: .85; }
+.app .chatcard .chat-toolbar__conversation > .st-btn--icon {
+  width: calc(28px * var(--st-ui-scale));
+  height: calc(28px * var(--st-ui-scale));
+}
+
+/* 输入框下面那一排：三个文字控件 + 三个圆形按钮，全部收到 26 一格。
+   它们是字段的注脚，不是第二行正文 —— 比输入的字小一档才读得对。 */
+.app .composer .st-composer__bar { gap: 3px; }
+.app .composer .st-composer__bar > .composer-add,
+.app .composer .composer-add,
+.app .composer .st-composer__bar > .composer-mic,
+.app .composer .composer-mic,
+.app .composer .st-composer__bar > .st-btn.st-btn--primary.composer-send,
+.app .composer .st-composer__bar > .st-btn.composer-stop {
+  width: calc(26px * var(--st-ui-scale));
+  height: calc(26px * var(--st-ui-scale));
+  min-width: calc(26px * var(--st-ui-scale));
+  /* 发送键带一个 36px 的 min-height（`.st-btn--sm` 的底线），只写 height 压不住它。 */
+  min-height: calc(26px * var(--st-ui-scale));
+  border-radius: calc(8px * var(--st-ui-scale));
+}
+.app .composer .st-composer__bar > .chat-model-picker,
+.app .composer .st-composer__bar > .composer-choice {
+  height: calc(26px * var(--st-ui-scale));
+  min-height: calc(26px * var(--st-ui-scale));
+  padding: 0 8px;
+  gap: 5px;
+  border-radius: calc(8px * var(--st-ui-scale));
+  font-size: calc(10.5px * var(--st-fs-scale));
+  line-height: 1;
+}
+
+/* 这张卡片本身的高度：一行字 + 一排 26 的按钮，不该占 116。
+   原来是 16 + 50 + 8 + 26 + 16 —— 输入区 12 的上下内边距压出 50 的空白，
+   加上卡片 8 的间隔，一行字的框看着像三行。现在 10 + 37 + 6 + 26 + 10 = 89，
+   省下的 27px 全部还给正文（`.chatcol` 里正文是 flex:1，卡片贴底），
+   所以卡片的上沿是往下走的，不是往上收的。
+   文字左缘 12+12=24，和加号图标的中心 12+13=25 对齐。 */
+.app .composer .st-composer {
+  padding: 8px 10px;
+  gap: 4px;
+}
+.app .composer .st-composer textarea {
+  min-height: 34px;
+  height: 34px;
+  padding: 6px 10px;
+}
+/* 有对话时这张卡片和起页一样高（`--st-composer-h`）。原来它按内容收缩到 81：
+   于是「发出第一条消息」和「改一次窗口大小」都会让同一个框矮掉 61px，起页
+   写字的框和对话里写字的框看着像两件东西。写字的地方跟着长，工具行贴底。 */
+.app .chatcard .chatcol:not(:has(.usage-home)) .composer .st-composer {
+  height: var(--st-composer-h);
+  flex: 0 0 auto;
+  min-height: 80px;
+}
+.app .chatcard .chatcol:not(:has(.usage-home)) .composer .st-composer textarea {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* 仪表和卡片之间原来隔 15，比卡片自己的内边距还大。 */
+.app .composer .composer__meters { margin-top: 9px; }
+/* 卡片离卡片墙的底边也收一档：13 的余量在 89 的卡片旁边比卡片本身的内边距还厚。 */
+.app .chatcard .chatsplit .composer.composer { padding-bottom: 8px; }
+
+/* 同一件事在浮层里：菜单是从这排控件里弹出来的，行高 34、字 15.17 的话，
+   它比刚刚那个 12.83 的标题还大。这一条只封顶、不抬底 —— 面板页的菜单
+   （9.92）比这个上限小，取 min() 之后维持原样。 */
+.menu__item {
+  font-size: min(var(--st-fs-sm), calc(10.5px * var(--st-fs-scale)));
+  height: min(34px, calc(30px * var(--st-ui-scale)));
+}
+
+/* ----------------- 空会话：余下的高度归输入框，不归空白 ---------------------
+   这一屏上「你好啊」+ 概览卡 + 输入框之间有两处空隙，都吃掉了空白：
+   `usage-home` 的 `margin: auto`（在 490 高的列里上下各分 27~55）和正文
+   `flex: 1`。屏幕越高，概览卡和输入框之间那道沟越宽 —— 这台机器上 68px，
+   两块本来该连着的东西看着像两件事。
+   现在：正文吃满整列（`flex: 1 1 auto`），`usage-home` 的 `margin-top: auto`
+   把「你好啊 + 概览卡」压到正文底边，于是概览卡下沿离输入框只有 5px，两块
+   接成一个整体；多出来的高度落在**问候语上方**，那里本来就该是空气。
+   输入框自己长到 142（五行字）就停 —— 它不再吃余量，否则窄窗口里会长成
+   一条 400px 的空盒子（textarea 被 JS 封在 180，余下的都成了工具行下的空白）。
+   只在空会话生效（`:has(.usage-home)`）—— 有对话时正文必须继续吃满并可
+   滚动，输入框回到自己的内容高度，不跟消息抢地方。 */
+.app .chatcard .chatcol:has(.usage-home) .main__body.chat {
+  flex: 1 1 auto;
+}
+.app .chatcard .chatcol:has(.usage-home) .chat__inner {
+  padding-bottom: 0;
+}
+/* 余量留在正文里，不进输入框：`.usage-home` 本来就是 `margin-top: auto`，
+   正文吃满列高，它自然贴到正文底边，也就是紧挨着下面 5px 的输入框。
+   反过来（把余量灌进 composer）在窄窗口里就是一条 400px 的空盒子 —— 见
+   下面 `st-composer` 的固定高度。 */
+.app .chatcard .chatcol:has(.usage-home) .composerwrap {
+  flex: 0 0 auto;
+}
+/* 起页这块「你好啊 + 概览卡」**在正文里垂直居中、水平居中**：上下两个
+   `auto` 把正文的余量对半分，窗口一高，上面多出来的空气和下面多出来的一样多，
+   整组始终停在中间 —— 既不贴顶（贴顶时窗口越高、卡离输入框越远，下半屏越
+   空），也不贴底（贴底时「你好啊」会被推离顶部、卡跟着输入框走）。
+   左右居中本来就是 `chat__inner` 的 `align-items: center`，卡的宽度也没动。
+   所以四个方向的量都是定死的：上 = 下 = 余量/2，左 = 右，问候语到卡 28，
+   卡到输入框 5（`composer` 的 `padding-top`）。 */
+.app .chatcard .chatcol:has(.usage-home) .usage-home {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+/* 问候语到卡片的距离**固定**：原来是 `clamp(16px, min(4.2vh, 44px), 44px)`，
+   同一块屏在不同窗口里能差出 30px（矮窗口 `data-tight` 还会再叠一条 8px），
+   「你好啊」和卡片看起来像两件不相干的东西。取一个恒定值，谁也别动。 */
+.app .chatcard .chatcol:has(.usage-home) .usage-home > h2 {
+  margin-bottom: calc(28px * var(--st-ui-scale));
+}
+/* 极矮窗口（正文比卡片还矮）时卡片会顶到输入框上，宁可让正文自己滚：起页
+   平时是不滚的（见上面 `overflow: hidden`），只有内容真的放不下才出现滚动条。 */
+.app .chatcard .chatcol:has(.usage-home) .main__body.chat {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.app .chatcard .chatcol:has(.usage-home) .composer {
+  display: flex;
+  flex-direction: column;
+  /* 概览卡离输入框 5px：两块是连着的，中间不留沟。 */
+  padding-top: 5px;
+}
+/* 卡片不是 `.composer` 的直接子元素，中间隔着一层 `.composer__inner`（它才是
+   文件夹标签和读数条的定位上下文）。这一层是 block，所以只给卡片写 flex 不会
+   生效 —— 必须先把这一层也变成列，余量才传得下去。 */
+.app .chatcard .chatcol:has(.usage-home) .composer .composer__inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* 高度是**固定的 142**，不是「吃掉所有剩下的高度」。上一版让卡片 `flex: 1 1
+   auto`，在 720×746 的窗口里长到 318 高（textarea 自己被 JS 封在 180，多出来的
+   100 就变成工具行下面的一块空白），窗口越窄越高它越夸张。卡片的职责是「能
+   舒服地写五行字」，不是把窗口填满 —— 多出来的高度该给对话，不该给一个空盒子。 */
+.app .chatcard .chatcol:has(.usage-home) .composer .st-composer {
+  height: var(--st-composer-h);
+  flex: 0 0 auto;
+  min-height: 80px;
+}
+/* 卡片里多出来的高度给写字的地方，工具行仍然贴着卡片底边。 */
+.app .chatcard .chatcol:has(.usage-home) .composer .st-composer textarea {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.app .chatcard .chatcol:has(.usage-home) .composer .composer__meters {
+  flex: 0 0 auto;
+}
+/* 文件夹标签在起页也回到「输入框上沿外侧、靠左」的位置：概览卡比输入框窄
+   （504 vs 645），卡左沿之外本来就是空的，标签正好站在那里，谁也不压着谁。
+   上一版把卡片顶上去了（`left:auto; right:8px; top:6px` 放进盒子内部右上角），
+   那是卡片还贴着输入框、上方没地方的时候；现在卡贴顶、下面有空气，标签可以
+   照旧浮在框的上沿外 2px，跟有对话时一模一样。 */
+.app .chatcard .chatcol:has(.usage-home) .composer .composer__inner > .folderchip {
+  left: 14px;
+  right: auto;
+  top: auto;
+  bottom: calc(100% + 2px);
+  padding-right: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* ------------------- 输入框只有一条左右沿：正文那一栏 -------------------------
+   输入框必须和上面每条消息同宽、同左缘，否则同一扇窗里会有两个宽度。之前这里把
+   对话页的 `max-width` 拆了撑满整列，首页（概览卡 / 首句）又单独定成 740 —— 窗口
+   一改大小，两者的差就跳出来，最大化再缩回去尤其明显。
+   现在两种状态一起压回正文栏的 864（= `.chat__inner` 的 920 减去两侧各 28），
+   左右内边距也回到 28（跟页头一致），输入框和消息卡严丝合缝。
+   阅读模式（`data-focus`）另有自己的窄栏宽度，别被这条顶掉。 */
+.app:not([data-focus='true']) .chatcard .composer .composer__inner {
+  /* `width: 100%` 而不是 `auto`：概览卡那一页的 `.composer` 是列向 flex，auto 宽度 +
+     auto 外边距会让这一层按内容收缩（量出来 463，正好半屏），首页和对话页又不一样宽。 */
+  width: 100%;
+  max-width: 864px;
+  margin-inline: auto;
+}
+
+/* ===================== the model page, inside Settings > Models =============
+   The page behind the sidebar's More menu is a panel of Settings now (owner,
+   12-01): "which model do I run" and "which provider do I call" are one
+   question, and they were being asked in two windows.
+   Nothing of the page's own chrome comes with it: the panel already has a
+   heading, and a second `.main__body` inside a scrolling pane would be a
+   scroller in a scroller — the wheel would stop at whichever edge it hit.
+   What is left above the content is the row of choices that used to live in
+   the page header (model family, expert mode), as plain controls. */
+.embedded-screen { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.embedded-screen__tools { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+.embedded-screen__tools .spacer { flex: 1 1 auto; }
+.embedded-screen__detail { display: flex; align-items: center; min-width: 0; }
+/* `.native-model-layout` 自带 `margin:auto`（整页时用来把 1140 的栅格居中）。进了
+   设置面板它成了列向 flex 的子项，auto 边距会让它**不再拉伸**：整块塌成内容宽
+   （约 340px），左边空一大片、右边顶到边，和上下那些铺满面板的卡对不齐。
+   面板里它就该占满整行：两张卡一左一右、上下同高，下载卡接在下面同样齐边。 */
+.settings-modelrun .native-model-layout { margin: 0; width: 100%; max-width: none; }
+/* The page laid itself out for a whole window (two columns at 1.5fr + 1fr with
+   a 1140px cap). A settings pane is about 800 wide, where that pair leaves
+   ~460 for the model choice and a 280 preview beside it — every card wraps one
+   word per line. Below the width the page was drawn for, both layouts fold to
+   one column, which is the shape they already take on a small window. */
+@media (max-width: 1400px) {
+  .settings-body--models .native-model-layout { grid-template-columns: 1fr; }
+  .settings-body--models .native-model-layout > aside { display: block; }
+  .settings-body--models .run-layout { display: flex; flex-direction: column; gap: 16px; }
+  .settings-body--models .run-preview { position: static; width: 100%; }
+  .settings-body--models .run-setup { display: flex; flex-direction: column; gap: 12px; }
+}
+/* Cards in the pane carry the panel's density, not the page's: 24px of padding
+   around 9px type is a box with a note inside it. */
+.settings-body--models .st-card { padding: 14px; }
+.settings-body--models .settings-section > h2 { margin-bottom: 2px; }
+
+/* ---------- 弹出层只用一把尺，而且是小的那把 ------------------------------
+   这两处（菜单、仪表面板）都不是正文，是"读一眼"的装饰层。以前它们各自写
+   calc(Npx * scale)，N 从 9 到 11.5 不等，在这台机器上（--st-fs-scale 1.1667）
+   全部撑到 12～13.4，和正文 18.67 只差一档，于是永远读成"大字体"。
+   现在只留两把尺，都按正文的六成左右：
+     --ui-fs       11.0  标题、菜单项、模型名
+     --ui-fs-hint   9.3  说明、小标题、状态、快捷键
+     --ui-fs-row   11.7  面板里的读数行
+     --ui-fs-cap    9.8  读数行的单位、瓦片的说明字
+     --ui-fs-big   15.4  仪表盘上的大数字（原来 21）
+   ★ 定版（2026-12-01）：这五把尺写成绝对值，不再乘 --st-fs-scale。以前它们跟着
+   全局字号走，用户把正文字号调大一档，菜单和面板就跟着长回去，"大字体"反复
+   出现。这几层是装饰层，尺寸固定才不会喧宾夺主；下面的数值就是当前这台机器
+   上实测的那一版（scale 1.1667 时的 10.97 / 9.34 / 11.67 / 9.8 / 15.4）。
+   要改，只改这五行，改完这里的注释跟着改。 */
+:root {
+  --ui-fs: 11px;
+  --ui-fs-hint: 9.3px;
+  --ui-fs-row: 11.7px;
+  --ui-fs-cap: 9.8px;
+  --ui-fs-big: 15.4px;
+  --menu-fs: 11px;
+  --menu-fs-hint: 9.3px;
+}
+/* 每条都带 .menu 前缀：`annotation-fixes.css` 里有 `.menu__item > span > small`
+   （0,1,2）这类更具体的规则，只写 `.composer-mode-option small`（0,1,1）压不住它。 */
+.menu .menu__item,
+.menu .model-picker-option > span:first-child,
+.menu .model-picker-family-copy strong,
+.menu .reasoning-menu-model strong { font-size: var(--menu-fs); }
+.menu .model-picker-option small,
+.menu .model-picker-family-copy small,
+.menu .model-picker-heading,
+.menu .model-picker-state,
+.menu .model-picker-empty,
+.menu .composer-menu-heading,
+.menu .menu-shortcut { font-size: var(--menu-fs-hint); }
+
+/* 行也跟着收：34px 的行高配 11px 的字是"一格空气里飘一行字"。30px 够点，
+   也够和旁边的工具条（26px）对得上。 */
+.menu { padding: 5px; }
+.menu .menu__item { height: 30px; padding: 0 9px; gap: 7px; }
+.menu .menu__item > svg { width: 15px; height: 15px; }
+/* 模式项现在也只有一行（说明挪进了行尾那个 ? 的悬浮框），跟着菜单基准行高走。
+   align-items 必须写 center：annotation-fixes 里还留着两行版时代的 flex-start，
+   文字贴顶、开关居中，两者差 8px，看上去就是"开关没和文字对齐"。 */
+.menu .menu__item.composer-mode-option { min-height: 0; padding: 0 9px; gap: 8px; align-items: center; }
+.menu .composer-mode-option + .composer-mode-option { margin-top: 3px; }
+.menu .composer-mode-hint { display: inline-flex; flex: none; }
+.menu .composer-mode-hint .hint-dot { width: 14px; height: 14px; margin-left: 0; font-size: 9px; }
+
+/* ---------- 工具栏只留图标 ------------------------------------------------
+   权限模式那三个字占了工具栏最宽的一格，可它说的是一个状态：黄=手动、
+   绿=计划、红=权限全开。字挪进 title 的悬浮提示，位置让给内容。 */
+.composer-mode { padding: 0 7px; gap: 0; }
+/* 这三色是"状态"不是主题色：主题换成紫的时候，计划不能跟着变紫。 */
+.composer-mode[data-mode='manual'] { color: #f8c96a; }
+.composer-mode[data-mode='plan'] { color: #34d399; }
+.composer-mode[data-mode='bypass'] { color: #ff8a98; }
+:root:not([data-theme='dark']) .composer-mode[data-mode='manual'] { color: #a4690a; }
+:root:not([data-theme='dark']) .composer-mode[data-mode='plan'] { color: #0f8f5f; }
+:root:not([data-theme='dark']) .composer-mode[data-mode='bypass'] { color: #c02a3e; }
+.composer-mode[data-mode='manual']:hover { color: var(--st-warn-text); background: color-mix(in srgb, var(--st-warn) 14%, transparent); }
+.composer-mode[data-mode='plan']:hover { color: var(--st-accent-text); background: color-mix(in srgb, var(--st-accent) 14%, transparent); }
+.composer-mode[data-mode='bypass']:hover { color: var(--st-danger-text); background: color-mix(in srgb, var(--st-danger) 14%, transparent); }
+
+/* 模型头像 = 那个项目原本的「谁家的」标（真品牌 logo，本地 SVG）。菜单行和药丸前面
+   共用它；CNM 列表里给它留的 52px 厂名位、竖排名字，这里都不要。 */
+.model-face { display: inline-flex; flex: none; }
+.model-face .chgent-vendor { min-width: 0; max-width: none; gap: 0; }
+.menu .model-picker-option > .model-face,
+.menu .menu__item > .model-face,
+.chat-model-badge > .model-face { flex: none; }
+/* 头像插到最前面之后，`> span:first-child`（annotation-fixes 里给的 flex:1）就落空了，
+   名字会顶到开关上、也不再省略。这里按"头像后面那个 span"补回来。 */
+.menu .model-picker-option > .model-face + span,
+.menu .menu__item > .model-face + span { flex: 1; min-width: 0; }
+
+/* 模型菜单的「本地模型」标题贴到左上角 8px：菜单自身内边距 5px，标题再负着
+   拉回 5px，然后给它 8px 的内边距 —— 8 是从卡片边缘算的，不是从菜单缝里算的。 */
+.menu > .model-picker-heading { padding: 8px 8px 4px; letter-spacing: .04em; }
+.menu > .model-picker-heading:first-child { margin: -5px -5px 0; padding-top: 5px; }
+.menu .model-picker-option { padding: 5px 9px; min-height: 0; }
+.menu .model-picker-option small { margin-top: 1px; line-height: 1.3; }
+.menu .model-picker-manage { margin-top: 4px; padding-top: 7px; }
+/* 菜单里就地报错（点开关加载失败）：不撑满行、不换行溢出，字跟说明同档。 */
+.menu .model-picker-note { margin: 4px 9px 2px; padding: 0; font-size: var(--menu-fs-hint); line-height: 1.45; }
+.menu .model-picker-note:empty { display: none; }
+.menu .reasoning-menu-model { padding: 6px 9px 4px; }
+
+/* ---------- 菜单里的选项画成开关 ------------------------------------------
+   模型、权限模式、推理档位这三处菜单选的都是"现在开哪个"，一行打一个对勾
+   表达不了"另外几个是关着的"，扫一眼也看不出当前状态在右边还是中间。
+   换成开关：位置固定在行尾，开是主题色（--st-accent #34d399，和监控那个环
+   同一个绿），关是一道灰槽。比设置页那排小一号（30×17 而不是 44×26），因
+   为菜单行只有 30px 高；仍是同一套 token，所以浅色主题自己会翻。
+   旋钮不做 pointer 事件：点、键盘、焦点都在外面那一行（role=menuitemradio）。 */
+.menu .menu-switch {
+  flex: none;
+  margin-left: auto;
+  width: 30px;
+  height: 17px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--st-ink) 15%, transparent);
+  background: color-mix(in srgb, var(--st-ink) 10%, transparent);
+  position: relative;
+  transition: background var(--st-t-control) var(--st-ease-standard),
+              border-color var(--st-t-control) var(--st-ease-standard);
+}
+.menu .menu-switch::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--st-ink-muted);
+  transition: transform var(--st-t-control) var(--st-ease-standard),
+              background var(--st-t-control) var(--st-ease-standard);
+}
+.menu .menu-switch[data-on] {
+  background: var(--st-accent-surface);
+  border-color: var(--st-accent-surface-edge);
+}
+.menu .menu-switch[data-on]::after {
+  transform: translateX(13px);
+  background: var(--st-accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--st-accent) 45%, transparent);
+}
+.menu__item:hover .menu-switch[data-off]::after { background: var(--st-ink-soft); }
+.menu__item[aria-checked='true'] { color: var(--st-ink); }
+/* 行里都居中对齐（单行）：开关和行尾的 ? 都落在文字的腰线上。 */
+.menu .composer-mode-option > .menu-switch { align-self: center; }
+@media (prefers-reduced-motion: reduce) {
+  .menu .menu-switch,
+  .menu .menu-switch::after { transition: none; }
+}
+
+/* ---------- 仪表面板（此对话 / 监控）：同一把尺 + 更紧的格 ---------------
+   13px 内边距、5px 行距、54px 的表盘圈，把 5 行读数撑成半屏。读数行压到
+   3.5px，表盘收到 44（组件里同步改 size），整块缩短约三分之一。 */
+.dash__panel { padding: 10px 11px 9px; border-radius: 14px; }
+.dash__head { gap: 10px; }
+.dash__panel .dash__title { font-size: var(--ui-fs); font-weight: 650; letter-spacing: .02em; }
+.dash__panel .dash__hint { font-size: var(--ui-fs-hint); }
+.dash__tiles { gap: 6px; }
+.dash__tile { padding: 7px 5px 6px; gap: 3px; border-radius: 10px; }
+.dash__face { height: 42px; }
+/* 表盘和设置页那只旋钮共用 `.dial` 这个类名（app.css:5083 给它写了
+   `width: min(100%, 232px); aspect-ratio: 1; cursor: ns-resize`），于是这里的
+   42px 圆形读数被撑成 54、还带着手型光标和 8px 上外边距 —— 数字正好压在环的下沿
+   上（监控面板那三格最明显）。这里是读数，不是旋钮：尺寸照组件给的来。 */
+.dash__face > .dial {
+  width: 42px;
+  height: 42px;
+  aspect-ratio: auto;
+  margin: 0;
+  cursor: default;
+  flex: none;
+}
+.dash__panel .dash__big b { font-size: var(--ui-fs-big); }
+.dash__panel .dash__big span,
+.dash__panel .dash__tile p { font-size: var(--ui-fs-cap); }
+.dash__rows .telepop__row { padding: 3px 0; font-size: var(--ui-fs-row); }
+.dash__panel .telepop__label { font-size: var(--ui-fs-row); }
+.dash__panel .telepop__value { font-size: var(--ui-fs-row); }
+.dash__panel .dash__note { font-size: var(--ui-fs-cap); }
+
+/* ---------- 加载 / 卸载时的进度条 -----------------------------------------
+   这一行原来是「自动选择 GPU」—— 那是设置，不是状态。模型正在起／正在停的那几十秒，
+   用户要知道的只有一件事：它走到哪了。所以第二行换成一条 3px 的条，不写字。
+   确定态（有 --pct）来自服务端：`server/load-progress.mjs` 按**显卡真实的显存占用**
+   算百分比（引擎把权重映射进显存，涨到哪就是装到哪），再叠一条按模型体积估的保底
+   蠕动，所以条子既不会假装满格，也不会长时间不动。等待态（没有真实数字）才来回扫。 */
+.menu .menu-progress {
+  display: block;
+  position: relative;
+  height: 3px;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--st-ink) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-ink) 7%, transparent);
+  overflow: hidden;
+}
+.menu .menu-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background: var(--st-accent);
+  transition: width .45s linear;
+}
+/* 确定态：真实百分比，亮到一眼能看出走到哪（条子短的时候也有个高光头，不至于看不见）。 */
+.menu .menu-progress[data-pct]::after {
+  width: calc(var(--pct, 2) * 1%);
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--st-accent) 62%, transparent),
+    var(--st-accent));
+  box-shadow: 0 0 7px color-mix(in srgb, var(--st-accent) 55%, transparent);
+}
+/* 等待态：还没拿到真实数字（刚点下的那一两秒），来回扫一段。 */
+.menu .menu-progress[data-waiting]::after {
+  width: 36%;
+  animation: menu-progress-sweep 1.1s var(--st-ease-standard) infinite;
+}
+.menu .menu-progress[data-waiting='settle']::after {
+  background: var(--st-ink-muted);
+  animation-duration: .85s;
+}
+@keyframes menu-progress-sweep {
+  from { transform: translateX(-105%); }
+  to { transform: translateX(280%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu .menu-progress[data-waiting]::after { animation: none; width: 100%; opacity: .55; }
+}
+
+/* ---------------------------------------------------- 我说的那句话：微信式 --
+   用户要的就是微信那一种：实心底、贴内容，右缘一个小尖角指向头像。
+   宽度也必须收到气泡自己身上 —— 之前上限（62ch）只写在气泡里，`.chgent-msg-body`
+   按 max-content 撑到 729 而气泡被卡在 582，于是气泡左贴正文栏、离右边头像 158px，
+   一句自己的话看起来像没人说的旁白。body 加 `width: fit-content` + 同一个上限，
+   两者同宽，气泡就贴在头像左边。
+   颜色不再写死那个绿：它就是"我说的那句话"，跟主题的强调色走 —— 换主题（含红
+   配色）它一起换，字色用配套的 accent-ink，浅色主题是深字、深色主题是另一档。 */
+.app .st-msg--user .chgent-msg-body,
+html[data-hero] .app .st-msg--user .chgent-msg-body {
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: min(100%, 62ch);
+  align-items: flex-end;
+}
+.app .st-msg--user .st-bubble,
+html[data-hero] .app .st-msg--user .st-bubble {
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--st-accent);
+  color: var(--st-accent-ink);
+  box-shadow: none;
+}
+/* 气泡里不要壁纸那层文字阴影。整块聊天卡为了压在画面上可读，给 `text-shadow`
+   加了深色光晕（见 app.css 的 `html[data-hero] .app .chatcard`），而它是会被
+   继承的 —— 实心气泡上的字本来就落在色块上，再带一圈黑影只会让每个字发糊。 */
+.app .st-msg .st-bubble { text-shadow: none; }
+/* 顶栏同理，而且更明显：它是卡片自己的一条材质带，字根本不压在画面上。浅色壁纸
+   （纸白）里深色字 + 那圈深色光晕读作一块脏边，标题从 11 放大到 13 之后更扎眼
+   （用户 12-02：「这个标题字体有阴影bug」）。整条带子一层都不留。 */
+.app .chatcard .chat-toolbar,
+.app .chatcard .chat-toolbar * { text-shadow: none; }
+/* 两侧都有一枚尖角，指向各自的头像：右边那句指向用户的头像，左边那句指向模型的
+   徽标。气泡是透明的，所以尖角不能用描边三角（会露出底色）—— 用 `background:
+   inherit` 复制气泡自己的那块料，再用 `clip-path` 切成三角，一像素都不重叠，
+   半透明材质上也不会出现加重的一小块。 */
+.st-bubble__tail {
+  position: absolute;
+  /* 尖角对准头像的中心，不是气泡的正中：头像是 32 高、跟气泡同顶，中心在 16。
+     多行气泡把尖角放在正中就指到自己的腰上去了。定位用 translate 而不是负外边距 ——
+     `.st-bubble > :first-child { margin-top: 0 }` 会把负边距抹掉，模型那一侧就低 7px。
+     `min(16px, 50%)` 是兜底：气泡比 32 还矮的时候尖角跟着降到一半，仍然整块长在气泡上，
+     不会垂到气泡底边外面去（空气泡那阵子就是那样，尖角像凭空吊着）。 */
+  top: min(16px, 50%);
+  width: 8px;
+  height: 14px;
+  transform: translateY(-50%);
+  background: inherit;
+  pointer-events: none;
+}
+/* 气泡上头压着卡片（工具卡、审批卡）时，气泡已经不在行首了，尖角指的是那张卡而不是头像。
+   这一侧没有可以指的人，就不画。 */
+.st-bubble[data-tail='off'] > .st-bubble__tail { display: none; }
+/* 与气泡严丝合缝：用户侧还要多压 1px 进去。两块同色的绘制层在气泡右边缘各画
+   一半，亚像素抗锯齿会在中间留一道透出底色的缝 —— 就是那根"气泡和箭头之间的
+   竖线"。多出的 1px 塞进气泡底下，同色叠同色看不出来，缝就没了。（只对实心气泡
+   这么做：半透明的助手气泡叠两层会变成一道深线。） */
+.st-msg--user .st-bubble__tail {
+  right: -8px;
+  width: 9px;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.st-msg--assistant .st-bubble__tail {
+  left: -8px;
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+
+/* -------------------------- 输入框与正文栏是同一个矩形 -------------------------
+   消息栏的内容盒 = 滚动容器的左右内边距（宽窗口 0，≤900 时 24，≤767 时 16）+ 内层
+   的 28。输入框原来只认自己的 28，于是它比消息栏宽出一圈，窗口一缩放就更明显 ——
+   用户看到的就是"输入框和首页不一样大"。
+   滚动条那道 10px 只在有消息时占位，`scrollbar-gutter: stable` 把它变成常在的留白，
+   输入框右侧补上同样的 10。首句页（`first-chat-start`）的正文不是滚动容器，没有这
+   道留白，排除。
+   内边距的断点跟着 `.main__body { padding }` 那三条走（0 / 24 / 16），改那边要一起改。 */
+.chatcol { --st-chat-inset: 0px; --st-composer-h: calc(142px * var(--st-ui-scale)); }
+@media (max-width: 900px) { .chatcol { --st-chat-inset: 24px; } }
+@media (max-width: 767px) { .chatcol { --st-chat-inset: 16px; } }
+.app .main__body.chat { scrollbar-gutter: stable; }
+.app .chatcard .chatcol .composer { padding-left: calc(28px + var(--st-chat-inset)); }
+.app .chatcard .chatcol:not(:has(.first-chat-start)) .composer {
+  padding-right: calc(38px + var(--st-chat-inset));
+}
+
+/* ---- The window's own right-click menu (components/TextMenu.tsx) ----------------
+   Cut / Copy / Paste / Select all on a text field, or on text that is selected. It
+   is the same card as every other menu in the app — the shared `.menu` material, one
+   line, one shadow — only as small as four words and their keys need, because it
+   hangs off a pointer instead of a rail. */
+.text-menu { min-width: 168px; padding: 5px; }
+.text-menu .menu__item { height: 32px; gap: 18px; }
+.text-menu .menu__item > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.text-menu .menu-shortcut { letter-spacing: .02em; }
+.text-menu__sep { border: 0; border-top: 1px solid var(--st-line-soft); margin: 4px 6px; }
+
+/* ---- A working chat in the sidebar ---------------------------------------------
+   Two signals on the row, both about the same thing: the ring turns before the
+   name (liquid.css), and the name itself slides when it does not fit the rail —
+   a chat that is answering is the one whose title you cannot read at a glance,
+   and its tooltip is no use while you are watching it work. Any long name does
+   the same under the pointer. The travel is measured in Sidebar.tsx (`--st-marquee`,
+   `--st-marquee-ms`); everything here is the motion. ---------------------------- */
+.ws__session .navsession__working { color: var(--st-accent-text); }
+.navsession__track { stroke: color-mix(in srgb, var(--st-accent-text) 20%, transparent); }
+
+/* The title is a window, not a box that grows: the label is laid out at its own
+   width so it can travel, and this clips it at the rail's edge — without the
+   clip the travelling name would draw across the timeline column next door. */
+.navsession__title { display: flex; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.navsession__label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Measured as longer than its box: keep the text at its own width so it can travel, and let the title clip it. */
+.navsession__title[data-overflow='true'] .navsession__label { flex: 0 0 auto; overflow: visible; text-overflow: clip; }
+/* 只有"正在跑"的那一行才滑：悬停时已经有一张卡把整个名字写出来了（TitleTip，靠
+   Sidebar 给被截断的行挂的 data-tip-force），再让文字同时爬过去，两个动作互相抢注意力。 */
+.navsession[data-working] .navsession__title[data-overflow='true'] .navsession__label {
+  animation: nav-marquee var(--st-marquee-ms, 6s) var(--st-ease-standard, ease-in-out) infinite alternate;
+}
+/* A beat at each end: the name arrives and rests, instead of turning round like a ticker. */
+@keyframes nav-marquee {
+  0%, 9% { transform: translateX(0); }
+  91%, 100% { transform: translateX(calc(-1 * var(--st-marquee, 0px))); }
+}
+/* No `prefers-reduced-motion` guard here on purpose: this app ships its own
+   Motion switch (Settings > Appearance, `html[data-motion]`, default "system"),
+   and the owner asked for these two signals by name — on a machine whose Windows
+   animation-effects setting is off they would otherwise never appear at all. The
+   switch below is the one that turns them off, so the choice stays in the app. */
+html[data-motion='reduced'] .navsession__title[data-overflow='true'] .navsession__label { animation: none; }
+
+/* ---- 一条会话的信息卡（components/SessionCard.tsx）------------------------------
+   侧栏一行只放得下名字；判断"这条要不要接着做"要看的另外几件事 —— 哪台机器、有没有
+   后台任务、属于哪个空间、文件夹在哪、用的哪个模型、什么时候更新过 —— 散在四个页面里。
+   卡片与菜单同一份材质（滑杆到底也是实心的那一档），因为它同样压在正文上面。 */
+.session-card {
+  position: fixed;
+  z-index: var(--layer-toast);
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  padding: 11px 13px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--st-surface-2) calc(84% + var(--st-glass-pct, 100%) * .16), transparent);
+  border: 1px solid color-mix(in srgb, var(--st-line) 88%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc((.045 + var(--st-glass-lip, .03)) * var(--st-glass-fade, 0))), var(--st-sh-pop);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+  animation: st-tip-in 110ms var(--st-ease-standard, ease-out);
+}
+.session-card__title {
+  margin: 0 0 2px;
+  font-size: calc(12.5px * var(--st-fs-scale, 1));
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--st-ink);
+  overflow-wrap: anywhere;
+  /* 卡片里写的是原话，不是侧栏那行截断过的标题；一整段贴上来也不能把卡片撑成一面墙。 */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.session-card__row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: calc(11.5px * var(--st-fs-scale, 1));
+  color: var(--st-ink-soft);
+}
+.session-card__row svg { flex: none; opacity: .85; }
+.session-card__val {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

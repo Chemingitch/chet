@@ -1,0 +1,15 @@
+{
+ "mdl01": "Modelo neste computador",
+ "mdl02": "Escolha uma versão, transfira-a e decida quanta placa gráfica e memória ela pode usar.",
+ "mdl03": "Fornecedores de modelos e o modelo deste computador",
+ "mdl04": "Personalizado · Não carregado. Ative para carregar.",
+ "mdl05": "Descarregado, não carregado. Ative para carregar.",
+ "mdl06": "Mais — Extensões, Serviço, Definições",
+ "mdl07": "O espelho está a limitar este computador",
+ "mdl08": "Permite dez mil pedidos a cada cinco minutos e já se esgotaram. Espere um pouco ou escolha outra fonte acima.",
+ "mdl09": "Tentar novamente em {0}",
+ "mdl10": "Entendido",
+ "mdl11": "Não é possível chegar à fonte de transferência: sem rede ou bloqueada aqui. Escolha outra acima.",
+ "mdl12": "A carregar…",
+ "mdl13": "O modelo não foi carregado"
+}

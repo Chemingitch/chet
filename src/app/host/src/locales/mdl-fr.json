@@ -1,0 +1,15 @@
+{
+  "mdl01": "Modèle sur cet ordinateur",
+  "mdl02": "Choisissez une version, téléchargez-la et décidez de la part de carte graphique et de mémoire qu’elle peut prendre.",
+  "mdl03": "Les fournisseurs de modèles et le modèle de cet ordinateur",
+  "mdl04": "Personnalisé · Non chargé. Activez-le pour le charger.",
+  "mdl05": "Téléchargé, non chargé. Activez-le pour le charger.",
+  "mdl06": "Plus — Extensions, Partage, Réglages",
+  "mdl07": "Le miroir limite les requêtes de cet ordinateur",
+  "mdl08": "Il autorise dix mille requêtes toutes les cinq minutes, et le quota est épuisé. Patientez un peu ou choisissez une autre source ci-dessus.",
+  "mdl09": "Réessayer dans {0}",
+  "mdl10": "Compris",
+  "mdl11": "Source de téléchargement injoignable : pas de réseau, ou elle est bloquée ici. Choisissez-en une autre ci-dessus.",
+  "mdl12": "Chargement…",
+  "mdl13": "Le modèle n’a pas été chargé"
+}

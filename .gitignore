@@ -1,0 +1,69 @@
+# ---- 构建产物（可重建，不进仓库） ----
+/dist/
+/build/
+/.tmp/
+/.vite/
+/_discarded-cnm-clone/
+
+# ---- 依赖与缓存 ----
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.vite/
+
+# ---- 嵌套的上游仓库：本仓库不跟踪它 ----
+/src/.git/
+
+# ---- 本地工作产物 ----
+# 安装包（2.5 GB）
+/docs/insatller/
+# 调试截图与量测结果：只在 docs 第一层，docs/media/ 下的文档配图要保留
+/docs/_*.png
+/docs/*.png
+/docs/.shots/
+/docs/.unit-out.txt
+/docs/.recheck*.json
+/docs/.shot-verify.json
+/docs/bug-smoke-report.json
+/docs/.change-review.json
+
+# 根目录的一次性调试素材
+/_*.png
+/_*.txt
+/*.log
+
+# ---- 系统 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 上游仓库的 git 历史（改名为 .git-upstream 以便外层仓库收录 src 内容）
+/src/.git-upstream/
+
+# ---- 构建产出与历史快照 ----
+# 上游 .gitignore 只排了 /app/host/dist/，本机还有 20 多个 dist.prev* 变体（每个 14–28 MB）。
+/src/app/host/dist*/
+/src/app/host/.dist-*/
+/src/app/desktop/src-tauri/target/
+/src/app/host/docs/.test-out.txt
+
+# ---- 日志（单个 126 MB，超 GitHub 100 MB 上限）----
+*.log
+
+# ---- 内部工作物料（含本机绝对路径、开发台账），不随公开仓库发布 ----
+/bug.md
+/docs/*
+!/docs/media/
+*.bak
+*.bak-*
+
+# ---- 工具目录只发可复用的那几个：一次性诊断脚本、按轮次命名的复现脚本不进仓库 ----
+/tools/_*
+!/tools/_cdp_eval.py
+!/tools/_recheck_bugs.py
+!/tools/_recheck_bugs2.py
+/tools/round*
+
+# ---- 本机构建配置：路径因机器而异，仓库里只放 .example ----
+/src/app/desktop/src-tauri/.cargo/config.toml

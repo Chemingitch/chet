@@ -1,0 +1,15 @@
+{
+ "mdl01": "Modelo en este ordenador",
+ "mdl02": "Elige una versión, descárgala y decide cuánta tarjeta gráfica y memoria puede usar.",
+ "mdl03": "Proveedores de modelos y el modelo de este ordenador",
+ "mdl04": "Personalizado · Sin cargar. Actívalo para cargarlo.",
+ "mdl05": "Descargado, sin cargar. Actívalo para cargarlo.",
+ "mdl06": "Más — Extensiones, Servicio, Ajustes",
+ "mdl07": "El espejo está limitando este ordenador",
+ "mdl08": "Permite diez mil peticiones cada cinco minutos y ya se agotaron. Espera un poco o elige otra fuente de descarga arriba.",
+ "mdl09": "Reintentar en {0}",
+ "mdl10": "Entendido",
+ "mdl11": "No se puede llegar a la fuente de descarga: no hay red o está bloqueada aquí. Elige otra arriba.",
+ "mdl12": "Cargando…",
+ "mdl13": "El modelo no se cargó"
+}

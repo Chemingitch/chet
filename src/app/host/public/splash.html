@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Chet</title>
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0b0c" />
+    <!-- 窗口的第一个页面：外壳从自己的 bundle 直接打开它（asset URL，不需要服务端），host 一应答就把窗口指向 host。
+         这一页只背开机动画，不带应用任何 CSS。
+
+         切窗时机不在这一页，在外壳（main.rs 的 SPLASH_MIN_MS）：动画必须播到签名收笔，早一秒切就是「一闪而过」。
+         12-02 那版就是这样被掐掉的 —— 首屏只活到 host 应答（约 1 秒）、动画要 2 秒，于是整页被清成一块深色矩形。
+         现在页面不自己淡出也不自己移除（fadeAt/removeAt 设得极大）：动画播完停在最后一帧，host 慢就多停一会儿。 -->
+    <link rel="stylesheet" href="splash.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0b0b0c;
+        overflow: hidden;
+      }
+      /* 淡出由外壳的 __splashExit 触发，时间轴不自己走这一步。 */
+      #splash {
+        transition: opacity 280ms cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      #splash.splash-exit {
+        opacity: 0 !important;
+      }
+    </style>
+  </head>
+  <body>
+    <script src="signature-path.js"></script>
+    <script>
+      window.APP_SPLASH = {
+        name: 'Chet',
+        sub: '正在启动…',
+        icon: 'brand/chet-mark.png',
+        // fast 档：整条时间轴 ×0.6，签名 0.54s 起笔、约 1.92s 收笔。main.rs 的 SPLASH_MIN_MS 按这个点算。
+        preset: 'fast',
+        // 不放进度条：这一页不知道 host 走多远，按自己计时充能等于说谎两次（冷启动太慢、热启动太快）。等待感交给签名。
+        progress: false,
+        // 不自己淡出、不自己移除：外壳决定何时切窗。
+        fadeAt: 60000,
+        removeAt: 120000
+      };
+      window.__splashExit = function () {
+        var layer = document.getElementById('splash');
+        if (!layer) return false;
+        layer.classList.add('splash-exit');
+        return true;
+      };
+    </script>
+    <script src="splash.js"></script>
+  </body>
+</html>

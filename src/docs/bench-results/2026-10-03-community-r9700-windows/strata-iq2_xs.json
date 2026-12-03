@@ -1,0 +1,46 @@
+{
+ "exe": "D:\\AI\\Chgent\\Chgent-main\\Chgent-main\\engine\\chgent.exe",
+ "args": [
+  "--pack",
+  "D:\\AI\\Chgent\\Chgent-main\\Chgent-data\\packs\\iq2_xs",
+  "--native",
+  "D:\\AI\\Chgent\\Chgent-main\\Chgent-data\\models\\IQ2_XS\\Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00001-of-00002.gguf",
+  "--ple-gguf",
+  "D:\\AI\\Chgent\\Chgent-main\\Chgent-data\\models\\IQ2_XS\\Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00002-of-00002.gguf",
+  "--expert-profile",
+  "D:\\AI\\Chgent\\Chgent-main\\Chgent-main\\data\\expert-profile.bin",
+  "--expert-cache",
+  "auto",
+  "--prefill",
+  "auto",
+  "--spec",
+  "4",
+  "--spec-min-p",
+  "0.5",
+  "--mtp",
+  "D:\\AI\\Chgent\\Chgent-main\\Chgent-data\\mtp\\rt",
+  "--max-context",
+  "262144",
+  "--kv",
+  "int8",
+  "--kv-resident",
+  "32768",
+  "--mmap-experts",
+  "--resident-budget-gib",
+  "16"
+ ],
+ "cwd": "D:\\AI\\Chgent\\Chgent-main\\Chgent-main",
+ "tokenizer": "D:\\AI\\Chgent\\Chgent-main\\Chgent-data\\packs\\iq2_xs\\tokenizer",
+ "model_name": "qwen3.8-flash-next-iq2_xs",
+ "log": "D:\\AI\\Chgent\\Chgent-main\\Chgent-main\\chgent-iq2_xs.log",
+ "lib_dirs": [
+  "D:\\AI\\Chgent\\Chgent-main\\Chgent-main\\engine\\rocm\\bin"
+ ],
+ "port": 8080,
+ "backend": "hip",
+ "env": {
+  "STRATA_HIPBLASLT_TUNING": "D:\\AI\\Chgent\\Chgent-main\\Chgent-main\\tools\\hip\\gfx1201-hipblaslt-100500.txt"
+ },
+ "gpu": 0,
+ "gpus_asked": true
+}

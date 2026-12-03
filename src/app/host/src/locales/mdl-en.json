@@ -1,0 +1,15 @@
+{
+ "mdl01": "Model on this computer",
+ "mdl02": "Choose a version, download it, and decide how much of the graphics card and memory it may use.",
+ "mdl03": "Model providers, and the model this computer runs",
+ "mdl04": "Custom · Not loaded. Turn it on to load.",
+ "mdl05": "Downloaded, not loaded. Turn it on to load.",
+ "mdl06": "More — Extensions, Serving, Settings",
+ "mdl07": "The mirror is rate limiting this computer",
+ "mdl08": "It allows ten thousand requests every five minutes, and that is used up. Wait a little, or pick another download source above.",
+ "mdl09": "Try again in {0}",
+ "mdl10": "Got it",
+ "mdl11": "Cannot reach the download source: the network is down, or this source is blocked here. Pick another one above and try again.",
+ "mdl12": "Loading…",
+ "mdl13": "The model did not load"
+}

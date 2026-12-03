@@ -1,0 +1,6 @@
+# Windows MSVC builds link with rust-lld. `linker` is machine-specific, so this
+# template leaves it commented out: point it at your own rustup toolchain, or set
+# RUSTFLAGS. Copy this file to config.toml (which is not committed).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "linker-flavor=msvc"]
+# linker = "C:/Users/<you>/.rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/gcc-ld/lld-link.exe"

@@ -1,0 +1,5 @@
+@echo off
+title Chgent coder-IQ1_M
+cd /d "C:\Dev\Chgent"
+"C:\Dev\Chgent\.venv\Scripts\python.exe" "C:\Dev\Chgent\serve\server.py" "--engine" "chgent" "--config" "C:\Dev\Chgent\chgent-coder-iq1_m.json" "--port" "8081" "--open"
+if errorlevel 1 pause

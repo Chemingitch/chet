@@ -1,0 +1,15 @@
+{
+ "mdl01": "Modell auf diesem Rechner",
+ "mdl02": "Wählen Sie eine Version, laden Sie sie herunter und entscheiden Sie, wie viel Grafikkarte und Arbeitsspeicher sie nutzen darf.",
+ "mdl03": "Modellanbieter und das Modell auf diesem Rechner",
+ "mdl04": "Eigene · Nicht geladen. Einschalten, um sie zu laden.",
+ "mdl05": "Heruntergeladen, nicht geladen. Einschalten, um es zu laden.",
+ "mdl06": "Mehr — Erweiterungen, Bereitstellen, Einstellungen",
+ "mdl07": "Der Spiegel begrenzt die Anfragen dieses Rechners",
+ "mdl08": "Er erlaubt 10 000 Anfragen in fünf Minuten, und das ist aufgebraucht. Warten Sie kurz oder wählen Sie oben eine andere Downloadquelle.",
+ "mdl09": "Erneut versuchen in {0}",
+ "mdl10": "Verstanden",
+ "mdl11": "Die Downloadquelle ist nicht erreichbar: kein Netz, oder sie ist hier gesperrt. Wählen Sie oben eine andere.",
+ "mdl12": "Wird geladen…",
+ "mdl13": "Das Modell wurde nicht geladen"
+}

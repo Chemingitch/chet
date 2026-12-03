@@ -1,0 +1,854 @@
+{
+  "guards": [
+    {
+      "desc": "[idx-fit] 右侧索引框固定 385px 宽、空着大半，句子多了又垂到输入框上",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": "align-self: stretch"
+    },
+    {
+      "desc": "[bubble-ink] 用户气泡绿色底上的绿字，几乎读不出内容",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": "color: var(--st-accent-ink)"
+    },
+    {
+      "desc": "[stats-sel] 统计格 dd 的省略号规则静默失效（computed 仍是 normal）",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": ".usage-home .usage-stats > div > dd"
+    },
+    {
+      "desc": "[model-short] 首页收藏模型显示全称（Inkling-2-Mini SQ-20），撑破格子被截断",
+      "file": "src/app/host/src/components/UsageDashboard.tsx",
+      "needle": "const QUANT_TAIL"
+    },
+    {
+      "desc": "[greeting] 首页标题是产品名，不是问候语",
+      "file": "src/app/host/src/components/UsageDashboard.tsx",
+      "needle": "tr(\"Hello there, {0}\", [hostName])"
+    },
+    {
+      "desc": "[reasoning-below] 思考与工作日志塞在气泡里，把回答挤到下面",
+      "file": "src/app/host/src/screens/Chat.tsx",
+      "needle": "m.reasoning || (activitySteps.length && !grouped)"
+    },
+    {
+      "desc": "[meters-center] 读数带贴着输入框上沿，下面空一大块（padding-bottom 改不动）",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": ".chatcard .chatsplit .composer.composer"
+    },
+    {
+      "desc": "[meters-height] 读数带比一行字高 10px（圆盘 margin-top:8 + cell 写死 height:26）",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": ".composer__meters .dial { margin-top: 0; }"
+    },
+    {
+      "desc": "[icon-size] 输入框工具图标过大（18/16/13），把输入框显得很窄",
+      "file": "src/app/host/src/components/ComposerControls.tsx",
+      "needle": "<Icon name=\"plus\" size={14}/>"
+    },
+    {
+      "desc": "[mic-size] 麦克风图标同上",
+      "file": "src/app/host/src/components/DictationControl.tsx",
+      "needle": "<Icon name=\"mic\" size={14}/>"
+    },
+    {
+      "desc": "[placeholder-crash] 改占位文案后整页变成「Chet 无法显示此页面」",
+      "file": "src/app/host/src/screens/Chat.tsx",
+      "needle": "s.hardware?.host?.name"
+    },
+    {
+      "desc": "[placeholder] 输入框默认提示是「Try /time-skip…」",
+      "file": "src/app/host/src/locales/zh.json",
+      "needle": "今天能帮你做什么，{0}？"
+    },
+    {
+      "desc": "[rail-chats] 折叠侧栏是一排 1..6 槽位数字，看着像「有几个对话」其实不是，切对话还得逐个悬停猜",
+      "file": "src/app/host/src/app/Sidebar.tsx",
+      "needle": "nav-recent__all"
+    },
+    {
+      "desc": "[slot-hotkey] Ctrl+数字 切对话的快捷键（用户明确不要）",
+      "file": "src/app/host/src/lib/commands.ts",
+      "needle": "DESTINATIONS.map("
+    },
+    {
+      "desc": "[connbar] 启动瞬间顶部闪一条黄色「正在连接本地引擎…」",
+      "file": "src/app/host/src/app/App.tsx",
+      "needle": "connection !== 'offline'"
+    },
+    {
+      "desc": "[splash] 启动时一闪而过的开机动画（logo + 签名手写，约 2.5s）",
+      "file": "src/app/host/public/splash.html",
+      "needle": "#0b0b0c"
+    },
+    {
+      "desc": "[splash-wait] 壳子还要等签名画完（最多 6s）才显示应用",
+      "file": "src/app/desktop/src-tauri/src/main.rs",
+      "needle": "#[allow(dead_code)]"
+    },
+    {
+      "desc": "[tip-dup] 悬停打开列表时另弹一张写着「Chats」的灰卡片",
+      "file": "src/app/host/src/components/TitleTip.tsx",
+      "needle": "data-tip-off"
+    },
+    {
+      "desc": "[stats-nowrap] 统计格统一不换行（压过 liquid.css 的 last-child 规则）",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": ".usage-home.usage-home .usage-stats > div > dd"
+    },
+    {
+      "desc": "[dlg-frost-over-title] 弹窗上不再有盖住正文的第二层磨砂伪元素",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": "A frost pass on a pseudo element used to sit here"
+    },
+    {
+      "desc": "[dlg-zoom-fit] 设置弹窗按 layer 的百分比定宽（视口单位不跟 zoom）",
+      "file": "src/app/host/src/styles/annotation-fixes.css",
+      "needle": "width: min(1440px, calc(100% - 24px))"
+    },
+    {
+      "desc": "[test-control-contract] 假 Control 答的工具名必须与真 Control 一致（strata_*）",
+      "file": "src/app/host/tests/packaged-control.test.mjs",
+      "needle": "'strata_models', 'strata_status', 'strata_install', 'strata_remove'"
+    },
+    {
+      "desc": "[test-config-prefix] 夹具写的运行配置用 strata- 前缀（recordFile 只认这个）",
+      "file": "src/app/host/tests/packaged-control.test.mjs",
+      "needle": "strata-${id}.json"
+    },
+    {
+      "desc": "[test-engine-manifest-id] 假引擎清单的 id 是 strata-engine",
+      "file": "src/app/host/tests/bundled-engine.test.mjs",
+      "needle": "id: 'strata-engine'"
+    },
+    {
+      "desc": "[pop-zoom-overflow] MonitorPeek 的浮层位置必须走 measureFrame（zoom 当心屏幕像素 vs 页面像素）",
+      "file": "src/app/host/src/components/MonitorPeek.tsx",
+      "needle": "measureFrame()"
+    },
+    {
+      "desc": "[pop-zoom-overflow] TelemetryPopover 的浮层位置必须走 measureFrame（zoom 当心屏幕像素 vs 页面像素）",
+      "file": "src/app/host/src/components/TelemetryPopover.tsx",
+      "needle": "measureFrame()"
+    },
+    {
+      "desc": "[pop-zoom-overflow] HintDot 的浮层位置必须走 measureFrame（zoom 当心屏幕像素 vs 页面像素）",
+      "file": "src/app/host/src/components/HintDot.tsx",
+      "needle": "measureFrame()"
+    },
+    {
+      "desc": "[dlg-wide-zoom] 弹窗宽度不能用 100vw（不跟 zoom），必须按 .dialog-layer 的百分比",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": ".dialog-surface--wide { width: min(1240px, 100%)"
+    },
+    {
+      "desc": "[dlg-wide-zoom] 弹窗高度不能用 100dvh（不跟 zoom），必须按层的百分比",
+      "file": "src/app/host/src/styles/annotation-fixes.css",
+      "needle": "--st-dialog-height: min(560px, 100%)"
+    },
+    {
+      "desc": "[fb-typo] 文件夹浏览器面包屑的「当前位置」高亮 + 驱动器芯片与面包屑同一行",
+      "file": "src/app/host/src/components/FolderBrowser.tsx",
+      "needle": "data-current"
+    },
+    {
+      "desc": "[fb-typo] 文件夹浏览器输入框/行高收紧（不是 48px 药丸 + 37px 行）",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": ".fb__path .st-input {\n  width: 100%;\n  height: 30px;"
+    },
+    {
+      "desc": "[nav-rail-btn-scale] rail 态的 40×40 尺寸规则不能波及 nav 之外的图标按钮",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": ".app[data-rail='true'] .nav .st-btn--icon"
+    },
+    {
+      "desc": "[nav-resizer-line] 拖动指示线必须收在聊天卡片圆角以内并上下渐隐",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": "inset: 58px 2px 22px"
+    },
+    {
+      "desc": "[pane-dead-until-artifact] 右侧预览栏没有产出时也必须能打开",
+      "file": "src/app/host/src/screens/Chat.tsx",
+      "needle": "const paneOpen = !!previewShown || paneForced;"
+    },
+    {
+      "desc": "[models-side-flush] 模型页右栏必须与左侧卡片等高",
+      "file": "src/app/host/src/styles/annotation-fixes.css",
+      "needle": ".native-model-layout--fit > .native-side > .pc-card { flex: 1 1 auto"
+    },
+    {
+      "desc": "[models-download-moved] 模型下载整块在模型页横跨两栏，且设置页不再重复一份",
+      "file": "src/app/host/src/components/NativeModels.tsx",
+      "needle": "<section className=\"st-card native-download\""
+    },
+    {
+      "desc": "[settings-row-density] 设置行必须一行一对（标签左、控件右）",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": ".settings-surface .field { padding: 6px 12px"
+    },
+    {
+      "desc": "[hero-audit-green] 壁纸主题必须让 audit/primary 系 token 跟着 accent 走，按钮和开关不能留在品牌绿",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": "html[data-hero] {"
+    },
+    {
+      "desc": "[vendor-first-match] 厂商标按仓库名里最早命中的家族判，不按表顺序",
+      "file": "src/app/host/src/lib/model-vendors.ts",
+      "needle": "const found = name.search(l.re);"
+    },
+    {
+      "desc": "[nav-more-tip] 底栏品牌按钮不要再弹提示框（保留 aria-label）",
+      "file": "src/app/host/src/app/Sidebar.tsx",
+      "needle": "data-tip-off aria-label={tr(\"More — Extensions, Serving, Settings\")}"
+    },
+    {
+      "desc": "[menu-row-size] 浮动菜单行 13px/34px/16px 图标",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": ".menu__item > svg {"
+    },
+    {
+      "desc": "[hint-pop-type] 气泡字号按被注释行的字号取，钳 10–13px，不能写死 token",
+      "file": "src/app/host/src/components/HintDot.tsx",
+      "needle": "const next = Math.min(MAX_FS"
+    },
+    {
+      "desc": "[hint-pop-persist] 打开期间任何滚动/缩放都要关掉气泡",
+      "file": "src/app/host/src/components/HintDot.tsx",
+      "needle": "window.addEventListener('scroll', close, true);"
+    },
+    {
+      "desc": "[hint-pop-overflow] 气泡位置必须量过再放（placeAnchored），不许估高度",
+      "file": "src/app/host/src/components/HintDot.tsx",
+      "needle": "placeAnchored({"
+    },
+    {
+      "desc": "[titletip-leak] 悬停过的控件 title 被摘后不恢复（MutationObserver 与 restore 抢同一属性）",
+      "file": "src/app/host/src/components/TitleTip.tsx",
+      "needle": "if (anchor.current !== el) return;"
+    },
+    {
+      "desc": "[titletip-leak] 指针从一个控件直接滑到下一个时，前一个的 title 没人还",
+      "file": "src/app/host/src/components/TitleTip.tsx",
+      "needle": "suppressed.current = el;"
+    },
+    {
+      "desc": "[locale-model-load] 模型加载失败 toast 用的 key 必须与目录一致（带句号）",
+      "file": "src/app/host/src/components/ChatModelPicker.tsx",
+      "needle": "tr('The model did not load.')"
+    },
+    {
+      "desc": "[tasks-seg-wobble] 计划/看板 开关必须钉在标题右侧（标题不吃余量、工具行撑满），否则两视图下左右漂 152px",
+      "file": "src/app/host/src/styles/annotation-fixes.css",
+      "needle": ".main__head:has(.tasks-actions) > .main__titles { flex: 0 0 auto; }"
+    },
+    {
+      "desc": "[tasks-seg-wobble] 工具行整行不换行、由搜索框让宽，否则窄一点 + 号换到第二行、页头翻倍",
+      "file": "src/app/host/src/styles/annotation-fixes.css",
+      "needle": "> .tasks-search { flex: 0 1 170px; min-width: 88px; margin-left: auto; }"
+    },
+    {
+      "desc": "[extensions-toolbar-row] 拓展页每页自己的控件挂在 技能|MCP 这条 strip 右端，顶栏两页一致",
+      "file": "src/app/host/src/screens/Skills.tsx",
+      "needle": "<div className=\"extensions-bar\">"
+    },
+    {
+      "desc": "[tray-recent-empty] 托盘最近任务只列有内容的会话（消息或改过名），空草稿不进菜单",
+      "file": "src/app/desktop/src-tauri/src/shell.rs",
+      "needle": "if count.as_u64().unwrap_or(0) == 0 && !named {"
+    },
+    {
+      "desc": "[tray-recent-empty] 会话索引条目必须带 messages / named，否则托盘无从过滤",
+      "file": "src/app/host/server/chat-store.mjs",
+      "needle": "named: session?.defaultTitle === false"
+    },
+    {
+      "desc": "[extensions-type-step] 拓展页两页在 .main__body 上重声明整条阶梯（阶梯回到标称 1.0 后不再额外缩一档）",
+      "file": "src/app/host/src/styles/annotation-fixes.css",
+      "needle": "--st-ext-step: 1;"
+    },
+    {
+      "desc": "[extensions-type-step] 拓展页两页在 .main__body 上重声明整条阶梯（阶梯回到标称 1.0 后不再额外缩一档）",
+      "file": "src/app/host/src/styles/annotation-fixes.css",
+      "needle": "--st-ext-step: 1;"
+    },
+    {
+      "desc": "[extensions-type-literals] 面板的 .h4 必须吃阶梯变量，否则局部重声明阶梯时标题不跟",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": ".main:has(> .main__body:not(.chat)) .h4 {\n  font-size: var(--st-fs-base);"
+    },
+    {
+      "desc": "[extensions-row-furniture] 技能行 28px 图标列、行内铅笔 26px，否则 36px 的按钮把行高锁在 48",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": "grid-template-columns: 28px minmax(0, 1fr) auto;"
+    },
+    {
+      "desc": "[extensions-bar-size] 拓展页工具行用面板尺度（按钮 30 / 输入 30 / tab 28），否则回到 kit 的 42/44/36，比整页大一圈",
+      "file": "src/app/host/src/styles/annotation-fixes.css",
+      "needle": ".main:has(> .main__body:not(.chat)) .extensions-bar .st-btn:not(.st-btn--icon) {"
+    },
+    {
+      "desc": "[queue-in-mid-answer] 排队消息一律等到 run 结束（与设置文案「Send after the answer」一致），不再按 plan 打 'step'",
+      "file": "src/app/host/server/agent/agent-bridge.mjs",
+      "needle": "deliverAt: 'end' };"
+    },
+    {
+      "desc": "[queue-in-mid-answer] 步骤之间只投递明确排给某一步的消息，否则整条队列都会被塞进回答中间",
+      "file": "src/app/host/server/agent/agent-bridge.mjs",
+      "needle": "const at = list.findIndex(item => item.deliverAt !== 'end');"
+    },
+    {
+      "desc": "[busy-tray] 忙碌时按 Enter 一律进待发送区（不弹对话框、不进 host 队列）",
+      "file": "src/app/host/src/screens/Chat.tsx",
+      "needle": "parkMessage(session.id, out);"
+    },
+    {
+      "desc": "[busy-tray] 待发送区每条要有「立即插话」按钮",
+      "file": "src/app/host/src/screens/Chat.tsx",
+      "needle": "const sendParkedNow = async (index: number) =>"
+    },
+    {
+      "desc": "[portable-data-root] 数据根在应用程序目录的 ChetData 下，不能退回用户目录",
+      "file": "src/app/host/server/portable.mjs",
+      "needle": "export function portableRoot()"
+    },
+    {
+      "desc": "[portable-data-root] 下载缓存与源设置跟着进 ChetData\\cache",
+      "file": "src/app/host/server/chet-downloads.mjs",
+      "needle": "const CACHE_FILE = () => join(cacheDir(), 'download-cache.json');"
+    },
+    {
+      "desc": "[download-sources] 429 按源限流，一个源被限不该让另一个停摆",
+      "file": "src/app/host/server/chet-downloads.mjs",
+      "needle": "const blockedAt = new Map();"
+    },
+    {
+      "desc": "[system-avatar] 用户头像来自本机账户图片",
+      "file": "src/app/host/server/index.mjs",
+      "needle": "/api/system/avatar"
+    },
+    {
+      "desc": "[bubble-tail] 两侧气泡各有一枚指向自己头像的小尖角（用户绿、模型灰），尖角中心 = 头像中心 16px",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": ".st-bubble__tail {"
+    },
+    {
+      "desc": "[chat-type-and-spacing] 对话内所有文字用阅读字号，不用外壳 16px 阶梯",
+      "file": "src/app/host/src/styles/annotation-fixes.css",
+      "needle": ".main__body.chat,\n.composerwrap { font-size: var(--st-content-fs, 12px); }"
+    },
+    {
+      "desc": "[composer-width] 输入框与消息栏同矩形（内边距 = 滚动容器内边距 + 28，右侧多留滚动条那 10px）",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": "--st-chat-inset: 0px;"
+    },
+    {
+      "desc": "[composer-gutter] 滚动条留白常在，有没有滚动条都不让输入框和消息栏错开",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": "scrollbar-gutter: stable; }"
+    },
+    {
+      "desc": "[tail-anchor] 尖角用 translate 定位（`.st-bubble > :first-child { margin-top: 0 }` 会抹掉负边距，模型那侧曾低 7px）",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": "transform: translateY(-50%);"
+    },
+    {
+      "desc": "[reading-default] 默认阅读字号 12px / 界面 100%（旧的 14px / 110% 存档一次性迁走）",
+      "file": "src/app/host/src/lib/default-sizes.ts",
+      "needle": "SIZE_DEFAULTS_VERSION = 3"
+    },
+    {
+      "desc": "[composer-height] 会话里的输入框按内容收缩到 81，和起页 142 不是一个高度（发第一条消息/改窗口就矮一截）",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": ".app .chatcard .chatcol:not(:has(.usage-home)) .composer .st-composer"
+    },
+    {
+      "desc": "[composer-height-var] 起页与会话两处高度各写一个数，迟早再次分叉",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": "--st-composer-h: calc(142px * var(--st-ui-scale))"
+    },
+    {
+      "desc": "[pane-toggle-width] 窗口一过 1120「打开预览」按钮消失（`!inline` 把并排模式整挡掉，侧栏关着就再没有入口）",
+      "file": "src/app/host/src/components/ChatToolbar.tsx",
+      "needle": "{onTogglePane &&"
+    },
+    {
+      "desc": "[pane-toggle-state] 侧栏空着打开时按钮仍说「打开预览」、不高亮（`selected` 为空 ≠ 侧栏没开）",
+      "file": "src/app/host/src/components/ChatToolbar.tsx",
+      "needle": "active={!!selected || !!paneOpen}"
+    },
+    {
+      "desc": "[artifact-pane-overlay] 预览又变回弹窗/并排列：产物要一块覆盖对话区的面板（用户 12-02）",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": ".app .artifact-panel[data-overlay='true']"
+    },
+    {
+      "desc": "[artifact-pane-solid] 覆盖层用了半透明底：背后工具栏的按钮会透成重影（同一个角落两个 ✕）",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": "Solid, not tinted"
+    },
+    {
+      "desc": "[artifact-history] 面板没有选中项时只写「还没有内容」，没有本会话的产物列表（关掉的标签也要能找回来）",
+      "file": "src/app/host/src/components/ArtifactPanel.tsx",
+      "needle": "artifact-history__row"
+    },
+    {
+      "desc": "[artifact-reopen] 从历史列表点已关闭的产物打不开：`previews` 只在消息变化时重建，选中了也不在列表里",
+      "file": "src/app/host/src/screens/Chat.tsx",
+      "needle": "if (restored && !previews.some(a => a.id === id))"
+    },
+    {
+      "desc": "[system-badge] 左下角还是应用自己的标与 Chet 字样，不是这台电脑的账户",
+      "file": "src/app/host/src/components/SystemBadge.tsx",
+      "needle": "sysbadge__name"
+    },
+    {
+      "desc": "[system-user-api] 页头/徽标读不到系统用户名（没有这个端点就只能写死 Chet）",
+      "file": "src/app/host/server/index.mjs",
+      "needle": "/api/system/user"
+    },
+    {
+      "desc": "[host-crash-guard] host 没有进程级兜底：一个漏 catch 的 Promise 就让窗口消失",
+      "file": "src/app/host/server/index.mjs",
+      "needle": "installCrashGuard();"
+    },
+    {
+      "desc": "[page-error-report] 页面自己的异常不落盘：用户说「白屏」时没有任何一行可读",
+      "file": "src/app/host/server/index.mjs",
+      "needle": "/api/app/client-error"
+    },
+    {
+      "desc": "[shortcut-matches-guard] 全局快捷键处理器对非元素 target 调 .matches 会抛（每次按键两个错误）",
+      "file": "src/app/host/src/lib/commands.ts",
+      "needle": "matches?.('input, textarea, [contenteditable=\"true\"]')"
+    },
+    {
+      "desc": "[artifact-actions-row] 产物面板底部必须常驻「打开文件夹 / 打开终端 / 在浏览器中打开」三个中文入口，无产物时也不消失",
+      "file": "src/app/host/src/components/ArtifactPanel.tsx",
+      "needle": "className=\"artifact-actions__btn\""
+    },
+    {
+      "desc": "[artifact-actions-api] 打开会话目录/终端必须由 host 用 sessionId 解析路径，页面不能传任意目录",
+      "file": "src/app/host/server/index.mjs",
+      "needle": "'/api/chat/open-workspace'"
+    },
+    {
+      "desc": "[artifact-actions-api] 该路由要 x-chgent-client，缺头必须 403",
+      "file": "src/app/host/server/index.mjs",
+      "needle": "return error(res, 403, 'Not allowed.')"
+    },
+    {
+      "desc": "[artifact-view-controls-above-actions] 面板底栏出现后，悬浮的读取/源码必须抬到 52px，否则压住底栏",
+      "file": "src/app/host/src/styles/annotation-fixes.css",
+      "needle": "bottom: 52px"
+    },
+    {
+      "desc": "[terminal-icon] 终端图标在雪碧图里，缺了按钮会画成空白",
+      "file": "src/app/host/public/icons/sprite.svg",
+      "needle": "id=\"i-terminal\""
+    },
+    {
+      "desc": "[nav-peek-solid] 悬浮侧栏展开时必须实心：67% 时产物面板底栏的字会透过账户行（85/94/97% 仍有残影）",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": "--peek-bg: var(--st-surface);"
+    },
+    {
+      "desc": "[msgindex-yields-to-pane] 右侧预览栏（含 paneForced 的空面板）打开时，用户索引必须让位",
+      "file": "src/app/host/src/screens/Chat.tsx",
+      "needle": "hidden={!!setupVisible || paneOpen}"
+    },
+    {
+      "desc": "[msgindex-slide-out] 索引隐藏是滑出右边界（保留节点做动画），不是 return null",
+      "file": "src/app/host/src/components/ChatUserIndex.tsx",
+      "needle": "data-hidden={hidden || undefined}"
+    },
+    {
+      "desc": "[msgindex-hidden-at-rest] 索引静止时必须整条裁到右边界外（track clip 100%），不是留下 22px 横线列",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": "inset(-40px -40px -40px 100%)"
+    },
+    {
+      "desc": "[msgindex-edge-real-element] 右缘感应带必须是真元素，伪元素在 pointer-events:none 的宿主里不参与命中",
+      "file": "src/app/host/src/components/ChatUserIndex.tsx",
+      "needle": "className=\"msgindex__edge\""
+    },
+    {
+      "desc": "[msgindex-edge-pointer] 感应带自己接指针，否则永远等不到 hover",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": ".msgindex__edge {"
+    },
+    {
+      "desc": "[bubble-theme-accent] 我的气泡跟主题强调色走，不再写死 #35d28d",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": "background: var(--st-accent);"
+    },
+    {
+      "desc": "[bubble-text-shadow-none] 气泡里的字不吃壁纸那层 text-shadow 光晕",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": ".app .st-msg .st-bubble { text-shadow: none; }"
+    },
+    {
+      "desc": "[bubble-tail-seam] 用户气泡的尖角多压 1px 进气泡，消掉亚像素缝",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": "width: 9px;"
+    },
+    {
+      "desc": "[avatar-no-hover-scale] 模型头像 hover 不放大不提亮（鼠标扫过时不该跳）",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": "它本来就是一张静态的脸"
+    },
+    {
+      "desc": "[spec-avatar-radius] 这台电脑卡片里的头像要圆角",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": "border-radius: 12px; overflow: hidden; background: var(--st-surface-2);"
+    },
+    {
+      "desc": "[spec-meters] 内存与存储带用量条",
+      "file": "src/app/host/src/components/UserAvatar.tsx",
+      "needle": "chgent-spec__bar"
+    },
+    {
+      "desc": "[spec-copy-path] 模型目录可一键复制",
+      "file": "src/app/host/src/components/UserAvatar.tsx",
+      "needle": "Copy the path"
+    },
+    {
+      "desc": "[nav-peek-presence] 悬浮侧栏收起后要留节点播完退场（usePresence），不能类一消失就断",
+      "file": "src/app/host/src/app/App.tsx",
+      "needle": "export function usePresence"
+    },
+    {
+      "desc": "[nav-peek-out] 退场样式挂在 data-closing 上，且退场期间不接指针",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": ".nav--peek[data-closing] {"
+    },
+    {
+      "desc": "[nav-peek-no-resizer] 悬浮侧栏不提供拖动调宽（rail 与浮层都没有右边缘手柄）",
+      "file": "src/app/host/src/app/Sidebar.tsx",
+      "needle": "{inRail || peeking ? null :"
+    },
+    {
+      "desc": "[nav-peek-debounce] 指针只是划过按钮（<90ms）不该把整列拉出来",
+      "file": "src/app/host/src/app/Sidebar.tsx",
+      "needle": "onPeek(true); }, 90);"
+    },
+    {
+      "desc": "[nav-peek-blur] 窗口失焦时浮层必须收起（Alt-Tab 后指针已不在窗口里）",
+      "file": "src/app/host/src/app/Sidebar.tsx",
+      "needle": "window.addEventListener('blur', leave);"
+    },
+    {
+      "desc": "[window-guard] 模块顶层监听要连方法存在性一起判：假 window（有 window 没有 addEventListener）不能让 store 加载就崩",
+      "file": "src/app/host/src/lib/store.ts",
+      "needle": "typeof window.addEventListener === 'function'"
+    },
+    {
+      "desc": "[desktop-guard] 模块顶层读 window 先判它存不存在：Node 里没有 window，裸读会 ReferenceError",
+      "file": "src/app/host/src/lib/desktop.ts",
+      "needle": "typeof window === 'undefined'"
+    },
+    {
+      "desc": "[drain-timer-holds] 关服 drain 的兜底定时器必须自己持有事件循环，不能 unref（unref 了就等于不等）",
+      "file": "src/app/host/server/chat-store.mjs",
+      "needle": "timer = setTimeout(() => resolve(false), limit);"
+    },
+    {
+      "desc": "[ime-title-field] 标题输入框的 Enter 提交要先问 IME（中日韩输入法也用 Enter 选词）",
+      "file": "src/app/host/src/components/ChatToolbar.tsx",
+      "needle": "if (ime.owns(e)) return; if (e.key === 'Enter') { e.preventDefault(); commitTitle(); }"
+    },
+    {
+      "desc": "[done-sound-name] 完成提示音的文件名必须与 attention.ts 请求的 URL 一致（public/chgent-done-sound.wav）",
+      "file": "src/app/host/src/lib/attention.ts",
+      "needle": "const SOUND_URL = '/chgent-done-sound.wav';"
+    },
+    {
+      "desc": "[seg-equal-width] 扩展页两个分段等宽：按内容宽度排会让胶囊总宽随选中项变化（位置会变动）",
+      "file": "src/app/host/src/styles/annotation-fixes.css",
+      "needle": "min-width: 78px;"
+    },
+    {
+      "desc": "[ext-bar-stable] 扩展页工具条定高：里面最高控件一变，切换时下面的列表就上下跳",
+      "file": "src/app/host/src/styles/annotation-fixes.css",
+      "needle": "min-height: 34px;"
+    },
+    {
+      "desc": "[thought-pace] 思考行的进度条（箭头右边，已用/预计）",
+      "file": "src/app/host/src/components/ReasoningBlock.tsx",
+      "needle": "rz__pace__fill"
+    },
+    {
+      "desc": "[steps-heartbeat] 步骤列表不出现「思考中… N 个词元」心跳：写入侧只收工具动作，渲染侧按形状过滤旧会话",
+      "file": "src/app/host/src/lib/reasoning.ts",
+      "needle": "export function isThoughtHeartbeat"
+    },
+    {
+      "desc": "[steps-tool-only] 活动记录只写工具动作（code === tool），状态/心跳帧不进步骤",
+      "file": "src/app/host/src/lib/store.ts",
+      "needle": "frame.code ?? '') === 'tool'"
+    },
+    {
+      "desc": "[reply-actions] 助手回答的复制图标常驻（不再只给最后一条）",
+      "file": "src/app/host/src/screens/Chat.tsx",
+      "needle": "<CopyBtn text={m.content} label=\"Response\""
+    },
+    {
+      "desc": "[reply-actions] 菜单不再重复复制（CopyMenuItem 已从 Chat.tsx 移除）",
+      "file": "src/app/host/src/screens/Chat.tsx",
+      "needle": "import { CopyBtn, MenuCloseContext }"
+    },
+    {
+      "desc": "[splash-restore] 首屏恢复开机动画（APP_SPLASH 配置 + 外壳驱动的 __splashExit）",
+      "file": "src/app/host/public/splash.html",
+      "needle": "window.APP_SPLASH"
+    },
+    {
+      "desc": "[splash-min] 切窗不得早于动画收笔（SPLASH_MIN_MS）",
+      "file": "src/app/desktop/src-tauri/src/main.rs",
+      "needle": "const SPLASH_MIN_MS: u64 = 1950;"
+    },
+    {
+      "desc": "[usage-panels] 概览/模型两页共用一张卡：两页同时挂载、叠在同一格，卡高由更高那页定，切页不变尺寸",
+      "file": "src/app/host/src/components/UsageDashboard.tsx",
+      "needle": "className=\"usage-panels\""
+    },
+    {
+      "desc": "[usage-panels] 隐藏页用 visibility 保留占位（display:none 会让卡缩回去）",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": ".usage-panels > .usage-panel[aria-hidden='true'] { visibility: hidden; }"
+    },
+    {
+      "desc": "[usage-model-scroll] 模型列表自己滚（有上限 + overflow-y），卡片高度不随模型个数变",
+      "file": "src/app/host/src/styles/annotation-fixes.css",
+      "needle": "max-height: clamp(104px, 27cqi, 208px); overflow-y: auto;"
+    },
+    {
+      "desc": "[usage-model-scroll] 不再有「再显示 N 项」展开按钮，所有模型一次渲染进滚动列表",
+      "file": "src/app/host/src/components/UsageDashboard.tsx",
+      "needle": "usage.models.map((model, i)"
+    },
+    {
+      "desc": "[copy-shared] 电脑卡片的模型目录复制走共享 CopyBtn，不再裸调 navigator.clipboard（失败无人告知）",
+      "file": "src/app/host/src/components/UserAvatar.tsx",
+      "needle": "<CopyBtn text={disk.modelsDir}"
+    },
+    {
+      "desc": "[pane-close-motion] 预览侧栏关闭时留一层壳播退场动画，不是瞬间消失",
+      "file": "src/app/host/src/components/ArtifactPanel.tsx",
+      "needle": "setTimeout(() => setLeaving(false), 520)"
+    },
+    {
+      "desc": "[pane-close-motion] 退场幕布向右收（artifact-pane-out），与入场同一层",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": "[data-leaving='true'] {\n  animation: artifact-pane-out 280ms"
+    },
+    {
+      "desc": "[offline-start] 启动不再预热门模型目录：开机不向 huggingface/hf-mirror 发任何请求",
+      "file": "src/app/host/server/index.mjs",
+      "needle": "The model list used to be warmed here 800 ms after start"
+    },
+    {
+      "desc": "[ava-first-frame] 占位回复出生时不带 model，头像先画成 ✦ 配 Chet，0.8s 后跳到真模型标",
+      "file": "src/app/host/src/lib/store.ts",
+      "needle": "...(answerModel ? { model: answerModel } : {})"
+    },
+    {
+      "desc": "[ava-first-frame] 旧消息的兜底不看原生引擎实例标签，仍会借别人的脸",
+      "file": "src/app/host/src/screens/Chat.tsx",
+      "needle": "const modelNow = remoteNow ?? nativeLabel ?? libraryNow;"
+    },
+    {
+      "desc": "[gated-401] 受限仓库的文件表能列出、按钮也能按，但没一处说网页会回 401",
+      "file": "src/app/host/src/components/ModelDownloader.tsx",
+      "needle": "const gatedNote = gate.gated || gate.private"
+    },
+    {
+      "desc": "[gated-401] 旧缓存没有 gated 字段，会被当成公开仓库",
+      "file": "src/app/host/server/chet-downloads.mjs",
+      "needle": "const fresh = (v) => v && 'gated' in v &&"
+    },
+    {
+      "desc": "[gated-401] 文件表接口不带仓库访问状态，界面无从提示",
+      "file": "src/app/host/server/index.mjs",
+      "needle": "files:await chgentListFiles(repo,vram,ram),access:chgentRepoAccess(repo)"
+    },
+    {
+      "desc": "[menu-ink-floor] 浮层（菜单/气泡/toast/文件夹药丸）材质必须有下限，玻璃滑杆拉到 40% 也不许透出底下的字",
+      "file": "src/app/host/src/styles/chet-skins.css",
+      "needle": "calc(84% + var(--st-glass-pct, 100%) * .16)"
+    },
+    {
+      "desc": "[menu-no-drag] 菜单项按住拖动不许触发浏览器原生链接拖拽（会浮出「拓展+URL」幽灵框）",
+      "file": "src/app/host/src/styles/app.css",
+      "needle": ".menu [role='menuitemradio'] {"
+    },
+    {
+      "desc": "[nav-marquee] 会话标题溢出必须按 scrollWidth 量，rect 在 flex 里恒等于容器宽",
+      "file": "src/app/host/src/app/Sidebar.tsx",
+      "needle": "label.scrollWidth - title.clientWidth"
+    },
+    {
+      "desc": "[taskbar-progress] 运行中的任务栏进度走 normal + 数字爬升（indeterminate 在 Win11 是静止灰条）",
+      "file": "src/app/host/src/app/App.tsx",
+      "needle": "setWindowProgress('normal', pct)"
+    },
+    {
+      "desc": "[monitor-peek-source] 聊天里的监控浮层必须和监控页同一路取数（带主机传感器），否则功率/速度永远「未报告」",
+      "file": "src/app/host/src/components/MonitorPeek.tsx",
+      "needle": "withHostSensors(nativeMonitorData(native, inventory, 'all'), stored)"
+    },
+    {
+      "desc": "[session-card-full-title] 会话信息卡写原话，不写 shortTitle 截断过的标题（否则卡片末尾是「…」）",
+      "file": "src/app/host/src/components/SessionCard.tsx",
+      "needle": "const heading = firstLine || sessionTitle(session);"
+    },
+    {
+      "desc": "[test-env-isolation] 测 Documents 回退必须隔离 LOCALAPPDATA，否则读到本机存过的 data_dir，用例在这台机器上假红",
+      "file": "src/app/host/tests/models-directory-fallback.test.mjs",
+      "needle": "LOCALAPPDATA: join(home, 'AppData', 'Local')"
+    },
+    {
+      "desc": "[settings-window-layers] 四个全局层收成一个 GlobalLayers，每个页面分支都挂：设置窗口不走 AppShell，缺了就是「点选择文件夹没反应」",
+      "file": "src/app/host/src/app/App.tsx",
+      "needle": "return <><TitleTip/><TextMenuLayer/><FolderBrowserDialog/><Toasts/></>;"
+    },
+    {
+      "desc": "[switch-while-loading] 加载中再点另一个模型必须能切（后点的赢），不能 if(loading) return 默默忽略",
+      "file": "src/app/host/src/components/ChatModelPicker.tsx",
+      "needle": "if (streaming || loading === m.model)"
+    },
+    {
+      "desc": "[switch-ticket] 每次切换取票号，后来的作废先前的，避免两次 load 并行占两份显存",
+      "file": "src/app/host/src/components/ChatModelPicker.tsx",
+      "needle": "const ticket = ++switchTicket;"
+    },
+    {
+      "desc": "[local-folder-remembered] 本地模型面板记住上次检查的文件夹，并在打开时复查（否则窗口关了再放模型永远不认）",
+      "file": "src/app/host/src/components/NativeLocalModel.tsx",
+      "needle": "const LAST_FOLDER_KEY = 'chgent.local-model-folder'"
+    },
+    {
+      "desc": "[all-branches-share-layers] 设置分支与帮助窗分支都必须走 GlobalLayers（新增页面漏挂就是同类 bug 复发）",
+      "file": "src/app/host/src/app/App.tsx",
+      "needle": "return <AppBoundary><GlobalLayers/><Suspense fallback={null}><SettingsWindow/></Suspense></AppBoundary>;"
+    },
+    {
+      "desc": "[folder-order] 文件夹按 Explorer 的口径排：数字/拉丁在前（2 在 10 前），中文按拼音在后；默认 collation 会把中文全排到 Apple 前面",
+      "file": "src/app/host/server/index.mjs",
+      "needle": "const compareFolderNames = (a, b) => nameRank(a) - nameRank(b)"
+    },
+    {
+      "desc": "[folder-remembered] 文件管理器记住上次所在的文件夹（消失则退回主目录）",
+      "file": "src/app/host/src/components/FolderBrowser.tsx",
+      "needle": "const LAST_FOLDER_KEY = 'chgent.folder-browser.last';"
+    },
+    {
+      "desc": "[folder-back] 返回是真的历史栈，不是只会上一级；箭头朝左（rotate 90deg）",
+      "file": "src/app/host/src/components/FolderBrowser.tsx",
+      "needle": "const back = () => {"
+    },
+    {
+      "desc": "[skills-shelf] 技能可以是单个文件夹，也可以是装着一堆技能的总文件夹，一次全加",
+      "file": "src/app/host/server/index.mjs",
+      "needle": "if (isSkill(chosen)) { candidates.push(chosen); continue; }"
+    },
+    {
+      "desc": "[skills-report] 添加技能后要报出「加了什么/已存在什么」，不能静默",
+      "file": "src/app/host/src/screens/Skills.tsx",
+      "needle": "result.skipped ?? []"
+    },
+    {
+      "desc": "[skill-add-crash] 添加含中文/破折号名的技能文件夹时，内置递归复制直接打死宿主进程（界面只剩 Failed to fetch）",
+      "file": "src/app/host/server/copy-tree.mjs",
+      "needle": "export function copyTree"
+    },
+    {
+      "desc": "[skill-add-crash] 技能添加改走 copyTree；半途失败的目录要清掉，否则下次被当成已存在",
+      "file": "src/app/host/server/index.mjs",
+      "needle": "copyTree(dir, dest)"
+    },
+    {
+      "desc": "[host-gone-said] 宿主已停止时界面只显示浏览器的 Failed to fetch，不说该怎么办",
+      "file": "src/app/host/src/lib/plain-errors.ts",
+      "needle": "kind: 'host-gone'"
+    },
+    {
+      "desc": "[folder-multi-select] 加技能的文件管理器要能勾选多个文件夹（全选 / 自选），勾只出现在真有 SKILL.md 的文件夹上",
+      "file": "src/app/host/src/components/FolderBrowser.tsx",
+      "needle": "const tickable = useMemo(() => (multi ? (at?.dirs.filter(d => d.skill) ?? []) : []), [multi, at]);"
+    },
+    {
+      "desc": "[folder-multi-select] 勾选跨目录保留、重开清零，否则挑第二个架子时前面的勾白勾",
+      "file": "src/app/host/src/components/FolderBrowser.tsx",
+      "needle": "const [picked, setPicked] = useState<string[]>([]);"
+    },
+    {
+      "desc": "[folder-multi-select] 多选只走技能用途；项目文件夹仍是单选",
+      "file": "src/app/host/src/lib/folder-pick.ts",
+      "needle": "const multi = kind === 'skill';"
+    },
+    {
+      "desc": "[folder-multi-select] 宿主必须接受一次多个文件夹，否则勾 20 个要发 20 次请求",
+      "file": "src/app/host/server/index.mjs",
+      "needle": "Array.isArray(body.paths)"
+    },
+    {
+      "desc": "[mcp-from-github] 「添加 MCP 服务器」要能贴一个 GitHub 链接自动填表（注册表 → server.json → README 三级）",
+      "file": "src/app/host/server/mcp-repo.mjs",
+      "needle": "export async function readGitHubMcp"
+    },
+    {
+      "desc": "[mcp-from-github] 只认 github.com 的 owner/repo，贴进来的链接不能变成对任意主机的请求",
+      "file": "src/app/host/server/mcp-repo.mjs",
+      "needle": "throw fail('not-github')"
+    },
+    {
+      "desc": "[mcp-from-github] 注册表里可选的环境变量不填也不提醒，否则表单全是空值和噪音",
+      "file": "src/app/host/server/mcp-repo.mjs",
+      "needle": "if (variable?.isRequired !== true) continue;"
+    },
+    {
+      "desc": "[mcp-from-github] docker run 少了 -i 就开不了 stdio，容器会直接退出",
+      "file": "src/app/host/server/mcp-repo.mjs",
+      "needle": "if (list[0] === 'run' && !list.includes('-i')"
+    },
+    {
+      "desc": "[mcp-from-github] 导入只填表，保存仍走原来那一个接口（导入失败不留脏数据）",
+      "file": "src/app/host/src/components/McpServers.tsx",
+      "needle": "api.post<Parsed>('/api/agent/tools/from-github'"
+    },
+    {
+      "desc": "[mcp-from-github] 失败的句子由前端翻译：后端只回 code，不回英文文案",
+      "file": "src/app/host/src/components/McpServers.tsx",
+      "needle": "case 'not-github': return tr("
+    },
+    {
+      "desc": "[mcp-add-reopen] 切回 MCP 页时用上一轮遗留的计数自动弹出添加表单（还清空草稿）",
+      "file": "src/app/host/src/components/McpServers.tsx",
+      "needle": "const handledAdd = useRef(addRequest)"
+    },
+    {
+      "desc": "[bare-rect] 窗口度量裸读可选元素（.nav-recent__all 不存在就抛 TypeError，整档 0/0）",
+      "file": "tools/_recheck_bugs.py",
+      "needle": "skip=not rail.get('found')"
+    },
+    {
+      "desc": "[bare-rect] 第二轮度量脚本同样裸读可选元素",
+      "file": "tools/_recheck_bugs2.py",
+      "needle": "if box:"
+    },
+    {
+      "desc": "[stale-judge] 读数带居中要量输入卡片 .st-composer，不是 .composer__inner（后者底沿在卡片上方，永远是负数）",
+      "file": "tools/_recheck_bugs.py",
+      "needle": "card&&meters"
+    },
+    {
+      "desc": "[ui-silent] 度量脚本没产出汇总行时必须打退出码和输出尾部，否则 0/0 是个哑谜",
+      "file": "tools/smoke.py",
+      "needle": "没产出汇总行"
+    },
+    {
+      "desc": "[unit-vs-ui] 单元测试与浏览器必须串行：同时跑会把 196s 的套件拖到 682s 并触发内部超时",
+      "file": "tools/smoke_ui.py",
+      "needle": "rc_unit = run_smoke([\"--no-ui\"])"
+    }
+  ]
+}
