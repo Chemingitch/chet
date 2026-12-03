@@ -49,3 +49,6 @@ git add -A && git commit -m "..."
 ```
 
 两个入口都退出码 0 再推。`docs/.shots/`、`docs/.unit-out.txt` 这类中间产物不会进仓库。
+
+跑 `smoke_ui.py` 前先关掉正在用的 Chet：它要独占 9339 调试端口，被占时会直接拒绝并退出（码 2），
+不会硬量到别的窗口上。

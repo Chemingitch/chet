@@ -15,6 +15,7 @@ STRATA_HOME 上，用完即删，不碰用户的对话、设置和模型。
 前置：pip install playwright && playwright install chromium
 退出码：0 全绿；1 有失败；2 环境缺失（没有 playwright / 宿主起不来）。
 """
+import json
 import os
 import shutil
 import socket
@@ -40,6 +41,29 @@ def free_port():
     port = s.getsockname()[1]
     s.close()
     return port
+
+
+def port_listening(port=9339):
+    """9339 是度量档的固定入口，被别人占着时本跑道就失去隔离性。
+
+    2026-12-03 实测：真机窗口开着（用户在用，停在 MCP 页）时跑本脚本，chromium 起不来
+    自己的调试口，run_ui() 的 cdp_alive() 却是真——于是度量连到真机窗口上，三条断言
+    量到「3 行会话、高亮 0 个」，报成回归。量错对象比失败更危险，所以这里直接拒绝跑。
+    """
+    s = socket.socket()
+    s.settimeout(0.5)
+    try:
+        return s.connect_ex(("127.0.0.1", port)) == 0
+    finally:
+        s.close()
+
+
+def debug_urls():
+    try:
+        ts = json.loads(OPENER.open("http://127.0.0.1:9339/json/list", timeout=3).read())
+        return [t.get("url") or "" for t in ts if t.get("type") == "page"]
+    except Exception:
+        return []
 
 
 def start_host():
@@ -92,6 +116,12 @@ def main():
         print("缺少 playwright：pip install playwright && playwright install chromium")
         return 2
 
+    # 先确认入口没被占：被占着跑下去只会量错对象，白跑六分钟还不一定报对错。
+    if port_listening():
+        print("9339 已被占用：先关掉正在运行的应用（或任何开着调试口的浏览器）再跑。\n"
+              "否则 chromium 起不来自己的调试口，度量会连到那个窗口上，量的不是你这份构建。")
+        return 2
+
     # 先跑单元测试，浏览器还没起。两者重叠会抢 CPU：实测 196s 的套件在 chromium
     # 常驻时拖到 682s，还让一个用例撞上内部超时（rc=1 而 fail=0）。
     rc_unit = run_smoke(["--no-ui"])
@@ -117,6 +147,17 @@ def main():
             page.wait_for_timeout(1200)
             page.evaluate("location.hash = '#/'")
             page.wait_for_timeout(1500)
+
+            # 度量脚本按固定端口 9339 找页面；这里确认 9339 上就是刚起的这个实例。
+            urls = []
+            for _ in range(24):
+                urls = debug_urls()
+                if any(u.startswith(base) for u in urls):
+                    break
+                time.sleep(0.25)
+            if not any(u.startswith(base) for u in urls):
+                print("9339 上的调试目标不是隔离宿主（%s），实际：%s" % (base, urls[:3]))
+                return 2
 
             rc_ui = run_smoke(["--ui-only"])
             browser.close()
