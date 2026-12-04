@@ -30,15 +30,45 @@ git tag -a v0.2.23 -m "Chet 0.2.23"
 git push origin v0.2.23
 ```
 
-在 GitHub 的 Releases 页面基于这个 tag 创建发布，附件按系统命名：
+在 GitHub 的 Releases 页面基于这个 tag 创建发布，正文建议写三段：这一版改了什么、已知问题、升级需不需要重新下载引擎。
 
-```
-Chet-0.2.23-windows-x64-setup.exe
-Chet-0.2.23-linux-x86_64.AppImage
-Chet-0.2.23-macos-arm64.dmg
-```
+## 打 Windows 安装包
 
-正文建议写三段：这一版改了什么、已知问题、升级需不需要重新下载引擎。
+安装包用 Inno Setup，脚本在 `docs/insatller/build/Chet-Setup.iss`（不进仓库，因为它写死了本机路径）。
+它从 `docs/insatller/build/_stage` 取文件，所以先刷新暂存目录：
+
+1. **刷新暂存**：把 `src/app/host/dist`（跳过 `*.map`）和 `src/app/host/server`（全量）覆盖到
+   `_stage/core/host/` 下。这两步都必须整体替换——只覆盖会留下旧 hash 资源和缺模块的 server。
+2. **确认 `_stage/shell/Chet.exe` 是文件**。它一旦是目录（暂存脚本容易多套一层），
+   `[Files]` 的 `shell\*` 会把目录搬进 `{app}`，装出来 `{app}\Chet.exe` 是个文件夹，
+   快捷方式指向文件夹，双击没反应，而编译期一点报错都没有。iss 里已经加了编译期断言挡这个。
+3. **编译**：
+
+   ```sh
+   "E:/C/CTools/Windowstools/Inno Setup 7.1.0 汉化版/ISCC.exe" docs/insatller/build/Chet-Setup.iss
+   ```
+
+   约 85 秒（lzma2/max 压 630MB 到 114MB）。
+
+4. **装一遍再上传**，别只看编译成功：
+
+   ```powershell
+   $p = Start-Process -FilePath 'Chet-Setup-0.2.23.exe' -PassThru -Wait -ArgumentList `
+     '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/NOICONS','/MERGETASKS=!desktopicon',`
+     "/DIR=$env:TEMP\chettest","/LOG=$env:TEMP\chettest.log"
+   ```
+
+   检查三件事：`{app}\Chet.exe` 是**文件**（不是目录）、`host\dist\index.html` 引用的 bundle
+   与本次构建一致、启动后窗口能进主界面。`/MERGETASKS=!desktopicon` 是为了不在你的桌面上留快捷方式。
+
+5. **上传**：
+
+   ```sh
+   gh release upload v0.2.23 docs/insatller/build/Chet-Setup-0.2.23.exe --clobber
+   ```
+
+Linux / macOS 的包要在对应平台上跑 `npm run tauri build`（targets 已在 `tauri.conf.json` 里配好
+appimage / deb / dmg），Windows 上交叉编不出来。产物名是 `Chet-<版本>-<平台>.<后缀>`。
 
 ## 每次改动之后
 

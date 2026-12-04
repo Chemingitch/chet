@@ -54,6 +54,7 @@ desktop.ini
 # ---- 内部工作物料（含本机绝对路径、开发台账），不随公开仓库发布 ----
 /bug.md
 /.workbuddy/
+/.lmstudio/
 /docs/*
 !/docs/media/
 *.bak

@@ -62,6 +62,12 @@ Three parts:
 
 Qwen3.8-Flash-Next (default), Qwen3.6-35B-A3B, Tencent Hy4-Flash, Ornith-1.5-35B-A3B, Inkling 2 Mini.
 
+## Install
+
+**Desktop app** — download the Windows installer from [Releases](https://github.com/Chemingitch/chet/releases/latest) (per-user install, no admin rights) → pick a model → start chatting. The engine for your GPU downloads on first launch.
+
+> Linux and macOS: build from source (below), or use the terminal.
+
 ## Build from source
 
 ```sh
