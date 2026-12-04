@@ -35,7 +35,17 @@ git push origin v0.2.23
 ## 打 Windows 安装包
 
 安装包用 Inno Setup，脚本在 `docs/insatller/build/Chet-Setup.iss`（不进仓库，因为它写死了本机路径）。
-它从 `docs/insatller/build/_stage` 取文件，所以先刷新暂存目录：
+它从 `docs/insatller/build/_stage` 取文件。`_stage` 是可再生的暂存树，随交付一起清掉也没关系，
+以 `dist/Chet` 为源重建即可（`build-report.json` 记着上次各组件字节数，对得上就说明摆对了）：
+
+```
+_stage/core      ← dist/Chet/{host, control, data, 启动 Chet.cmd}     ≈255 MB
+_stage/shell     ← dist/Chet/Chet.exe                                  ≈17 MB
+_stage/harness   ← dist/Chet/harness                                   ≈240 MB
+_stage/node      ← dist/Chet/node                                      ≈90 MB
+```
+
+然后刷新暂存：
 
 1. **刷新暂存**：把 `src/app/host/dist`（跳过 `*.map`）和 `src/app/host/server`（全量）覆盖到
    `_stage/core/host/` 下。这两步都必须整体替换——只覆盖会留下旧 hash 资源和缺模块的 server。
